@@ -1,14 +1,15 @@
-"""Button: build the clean dataset, save all 14 sources and the manifest.
+"""Button: build a dataset, save its sources and the manifest.
 
 Usage:
     python -m generator.cli --profile STANDARD
+    python -m generator.cli --profile MICRO
 """
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-from generator import customers, finance, refdata, sales, stock
+from generator import customers, finance, micro, refdata, sales, stock
 from generator.config import PROFILES, REFERENCE_SEED, SCENARIOS, GeneratorConfig, Profile
 from generator.manifest import build_manifest, write_manifest
 from generator.writers import write_source
@@ -42,6 +43,21 @@ def write_all(data: dict[str, list[dict]], out_dir: Path, batch_id: str = "B0001
     return [write_source(name, rows, out_dir, batch_id) for name, rows in data.items()]
 
 
+def write_micro(out_dir: Path, seed: int = REFERENCE_SEED,
+                scenario: str = "clean") -> dict[str, list[dict]]:
+    """Write the MICRO cases: one folder per case (T01..T10), each with its own manifest.
+
+    Empty sources are not written. Returns {case_id: [file infos]}.
+    """
+    written: dict[str, list[dict]] = {}
+    for cid, case in micro.build_micro().items():
+        case_dir = Path(out_dir) / cid
+        results = [write_source(name, rows, case_dir) for name, rows in case.items() if rows]
+        write_manifest(build_manifest(results, seed, "MICRO", scenario), case_dir)
+        written[cid] = results
+    return written
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Atlas Retail data generator")
     p.add_argument("--seed", type=int, default=REFERENCE_SEED)
@@ -51,13 +67,20 @@ def main(argv: list[str] | None = None) -> None:
     a = p.parse_args(argv)
 
     cfg = GeneratorConfig(seed=a.seed, profile=a.profile, output_dir=Path(a.output_dir), scenario=a.scenario)
-    if cfg.profile == "MICRO":
-        raise SystemExit("MICRO is built from fixtures (micro.py), not written yet.")
     if cfg.scenario != "clean":
         raise SystemExit(f"Scenario {cfg.scenario} is not written yet (only 'clean').")
 
     out_dir = cfg.output_dir / cfg.profile.lower() / cfg.scenario
     print(f"Generating {cfg.profile} / {cfg.scenario} / seed {cfg.seed} ...")
+
+    if cfg.profile == "MICRO":
+        written = write_micro(out_dir, cfg.seed, cfg.scenario)
+        print(f"\nWritten to {out_dir}\n")
+        for cid, results in written.items():
+            print(f"{cid}  " + "  ".join(f"{r['source']}={r['rows']}" for r in results))
+        print(f"\nOne manifest.json per case folder, for example: {out_dir / 'T01' / 'manifest.json'}")
+        return
+
     results = write_all(build_all(cfg.seed, cfg.spec), out_dir)
     manifest_path = write_manifest(build_manifest(results, cfg.seed, cfg.profile, cfg.scenario), out_dir)
     print(f"\nWritten to {out_dir}\n")
