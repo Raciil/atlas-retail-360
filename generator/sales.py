@@ -32,12 +32,18 @@ def _pct(rng: random.Random, lo: float, hi: float) -> Decimal:
 
 def build_active_pairs(seed: int, products: list[dict], n_pairs: int) -> dict[str, list[str]]:
     """Which products each store stocks and sells: {store_id: [product_id, ...]}."""
-    rng = random.Random(f"{seed}:pairs")
     store_ids = [s[0] for s in STORES]
+    if n_pairs < len(store_ids):
+        raise ValueError(
+            f"n_pairs={n_pairs} is below {len(store_ids)} stores: "
+            "at least one active product per store is required"
+        )
+    if not products:
+        raise ValueError("products is empty: cannot build active pairs")
+    rng = random.Random(f"{seed}:pairs")
     per_store = min(len(products), n_pairs // len(store_ids))
     ids = [p["product_id"] for p in products]
     return {sid: sorted(rng.sample(ids, per_store)) for sid in store_ids}
-
 
 def line_base(line: dict) -> Decimal:
     """Invoiced amount of a line before the order-level discount."""

@@ -4,6 +4,7 @@ from generator import customers as cu
 from generator import refdata as rd
 from generator import sales as sa
 from generator.contracts import check_record
+import pytest
 
 
 def _world(n_orders=300):
@@ -120,3 +121,17 @@ def test_active_pairs():
     assert len(pairs) == 12
     assert sum(len(v) for v in pairs.values()) == 1500
     assert pairs == sa.build_active_pairs(42, products, 1500)
+
+def test_active_pairs_too_small_raises():
+    products, _ = rd.build_catalog(42, 20)
+    with pytest.raises(ValueError):
+        sa.build_active_pairs(42, products, 10)
+
+
+def test_small_profile_still_produces_lines():
+    crm, _ = cu.build_customers(42, 10)
+    products, _ = rd.build_catalog(42, 20)
+    pairs = sa.build_active_pairs(42, products, 24)  # 2 produits par magasin
+    orders, lines, _ = sa.build_sales(42, 20, crm, products, pairs)
+    assert len(orders) == 20
+    assert len(lines) >= len(orders)
