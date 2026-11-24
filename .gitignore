@@ -8,4 +8,4 @@ target/
 dbt_packages/
 logs/
 profiles.yml
-*.pbix.bak
+*.pbix.bak.vscode/
