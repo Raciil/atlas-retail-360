@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+target/
+dbt_packages/
+logs/
+profiles.yml
+*.pbix.bak
