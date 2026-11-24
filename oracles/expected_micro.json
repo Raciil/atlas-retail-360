@@ -1,0 +1,13 @@
+{
+  "_comment": "Hand-computed from PDF section 18. Independent of production code. Amounts are strings.",
+  "T01": {"allocations": {"L1": "18.00", "L2": "5.00"}, "sales_ca": "207.00", "sales_cost": "140.00", "sales_margin": "67.00"},
+  "T02": {"return_ca": "-81.00", "return_cost": "-60.00", "return_margin": "-21.00", "cumul_ca": "126.00", "cumul_cost": "80.00", "cumul_margin": "46.00"},
+  "T03": {"return_ca": "-81.00", "return_cost": "0.00", "return_margin": "-81.00", "cumul_ca": "126.00", "cumul_cost": "140.00", "cumul_margin": "-14.00"},
+  "T04": {"sales_ca": "105.00", "sales_cost": "63.00", "sales_margin": "42.00"},
+  "T05": {"stock_end": "12", "stock_day_before": "10"},
+  "T06": {"sales_ca": "0.00", "sales_cost": "0.00", "anomalies": ["cancelled_but_invoiced"]},
+  "T07": {"current_price": "120.00", "business_lines": "1"},
+  "T08": {"sales_ca": "100.00", "budget_ca": "200", "attainment": "0.5"},
+  "T09": {"sales_ca": "160.00", "sales_cost": "100.00", "sales_margin": "60.00"},
+  "T10": {"sales_ca": "0.00", "certifiable": false, "quarantined_source_amount": "100.00"}
+}
