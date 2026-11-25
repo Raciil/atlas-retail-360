@@ -2,6 +2,7 @@
 
 Usage:
     python -m generator.cli --profile STANDARD
+    python -m generator.cli --profile STANDARD --scenario perturbed
     python -m generator.cli --profile MICRO
 """
 from __future__ import annotations
@@ -10,6 +11,7 @@ import argparse
 from pathlib import Path
 
 from generator import customers, finance, micro, refdata, sales, stock
+from generator.anomalies import inject, write_perturbed
 from generator.config import PROFILES, REFERENCE_SEED, SCENARIOS, GeneratorConfig, Profile
 from generator.manifest import build_manifest, write_manifest
 from generator.writers import write_source
@@ -67,13 +69,15 @@ def main(argv: list[str] | None = None) -> None:
     a = p.parse_args(argv)
 
     cfg = GeneratorConfig(seed=a.seed, profile=a.profile, output_dir=Path(a.output_dir), scenario=a.scenario)
-    if cfg.scenario != "clean":
-        raise SystemExit(f"Scenario {cfg.scenario} is not written yet (only 'clean').")
+    if cfg.scenario not in ("clean", "perturbed"):
+        raise SystemExit(f"Scenario {cfg.scenario} is not written yet (only 'clean' and 'perturbed').")
 
     out_dir = cfg.output_dir / cfg.profile.lower() / cfg.scenario
     print(f"Generating {cfg.profile} / {cfg.scenario} / seed {cfg.seed} ...")
 
     if cfg.profile == "MICRO":
+        if cfg.scenario != "clean":
+            raise SystemExit("MICRO has no perturbed scenario.")
         written = write_micro(out_dir, cfg.seed, cfg.scenario)
         print(f"\nWritten to {out_dir}\n")
         for cid, results in written.items():
@@ -81,11 +85,25 @@ def main(argv: list[str] | None = None) -> None:
         print(f"\nOne manifest.json per case folder, for example: {out_dir / 'T01' / 'manifest.json'}")
         return
 
-    results = write_all(build_all(cfg.seed, cfg.spec), out_dir)
-    manifest_path = write_manifest(build_manifest(results, cfg.seed, cfg.profile, cfg.scenario), out_dir)
+    data = build_all(cfg.seed, cfg.spec)
+    anomalies: list[dict] = []
+    if cfg.scenario == "perturbed":
+        data, anomalies = inject(data, cfg.seed)
+        results = write_perturbed(data, out_dir)
+    else:
+        results = write_all(data, out_dir)
+
+    manifest = build_manifest(results, cfg.seed, cfg.profile, cfg.scenario)
+    manifest["anomalies"] = anomalies
+    manifest_path = write_manifest(manifest, out_dir)
+
     print(f"\nWritten to {out_dir}\n")
     for r in results:
         print(f"{r['source']:<26}{r['fmt']:<9}{r['rows']:>9} rows   {r['file_name']}")
+    if anomalies:
+        print(f"\nAnomalies injected: {len(anomalies)}")
+        for e in anomalies:
+            print(f"  {e['anomaly_id']}  {e['type']:<22}{e['source']:<18}{e['severity']}")
     print(f"\nManifest : {manifest_path}")
 
 
