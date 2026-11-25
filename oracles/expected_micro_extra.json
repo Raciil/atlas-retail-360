@@ -1,0 +1,23 @@
+{
+  "_comment": "Hand-computed for the group-designed cases T11-T16. Independent of production code.",
+  "T11": {"allocations": {"L10": "3.34", "L2": "3.33", "L9": "3.33"}, "sales_ca": "290.00", "sales_cost": "150.00", "sales_margin": "140.00"},
+  "T12": {
+    "segment_by_day": {"2026-01-10": "STANDARD", "2026-01-14": "STANDARD", "2026-01-15": "GOLD", "2026-01-20": "GOLD"},
+    "ca_historical": {"STANDARD": "100.00", "GOLD": "100.00"},
+    "ca_current": {"GOLD": "200.00"},
+    "total": "200.00"
+  },
+  "T13": {"allocations": {"L1": "6.00"}, "sales_ca": "94.00", "sales_cost": "60.00", "sales_margin": "34.00"},
+  "T14": {"overlaps": [{"product_id": "P14", "from": "2026-01-15", "to": "2026-02-01"}], "blocked": true},
+  "T15": {
+    "final": {"active": true, "sales_ca": "130.00", "sales_margin": "80.00"},
+    "after_delete": {"active": false, "sales_ca": "0.00"},
+    "before_delete": {"active": true, "sales_ca": "120.00"},
+    "versions_kept": 4
+  },
+  "T16": {
+    "v1": {"sales_ca": "200.00", "sales_cost": "80.00", "sales_margin": "120.00"},
+    "v2": {"sales_ca": "180.00", "sales_cost": "80.00", "sales_margin": "100.00"},
+    "ca_diff": "-20.00"
+  }
+}
