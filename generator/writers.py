@@ -4,7 +4,8 @@ Serialization rules:
 - Decimal -> plain text ("12.30"), bool -> true/false in CSV
 - UTC datetime -> "...Z"; aware local datetime -> "...+01:00"; naive datetime stays naive
 - None -> empty CSV cell / JSON null
-- extra_columns: columns beyond the contract (additive schema change, CDC op), CSV/JSONL only
+- extra_columns: columns beyond the contract (additive schema change, CDC envelope)
+- rename_columns: {contract_name: name_written} to simulate a breaking schema change (CSV/JSONL)
 """
 from __future__ import annotations
 
@@ -63,28 +64,41 @@ def file_checksum(path: Path) -> str:
 
 
 def write_source(name: str, rows: list[dict], out_dir: Path, batch_id: str = "B0001_FULL",
-                 extra_columns: tuple[str, ...] | list[str] = ()) -> dict:
+                 extra_columns: tuple[str, ...] | list[str] = (),
+                 rename_columns: dict[str, str] | None = None) -> dict:
     """Write one source. Returns file info (used later by the manifest)."""
     contract = get_contract(name)
     cols = column_names(name)
     out_cols = cols + [c for c in extra_columns if c not in cols]
+    rename = rename_columns or {}
+    header = [rename.get(c, c) for c in out_cols]
     folder = Path(out_dir) / name
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{name}__{batch_id}.{contract.fmt}"
 
     if contract.fmt == "csv":
         with open(path, "w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=out_cols, lineterminator="\n", extrasaction="raise")
+            w = csv.DictWriter(f, fieldnames=header, lineterminator="\n", extrasaction="raise")
             w.writeheader()
             for r in rows:
-                w.writerow({c: _cell(r.get(c)) for c in out_cols})
+                w.writerow({rename.get(c, c): _cell(r.get(c)) for c in out_cols})
     elif contract.fmt == "jsonl":
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             for r in rows:
-                f.write(json.dumps({c: _json_value(r.get(c)) for c in out_cols}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({rename.get(c, c): _json_value(r.get(c)) for c in out_cols},
+                                   ensure_ascii=False) + "\n")
     elif contract.fmt == "parquet":
-        table = pa.Table.from_pylist([{c: r[c] for c in cols} for r in rows], schema=pyarrow_schema(name))
-        pq.write_table(table, path)
+        schema = pyarrow_schema(name)
+        for c in out_cols[len(cols):]:
+            schema = schema.append(pa.field(c, pa.int64() if c == "source_version" else pa.string()))
+        records = []
+        for r in rows:
+            rec = {}
+            for c in out_cols:
+                v = r.get(c)
+                rec[c] = v if (c in cols or c == "source_version") else to_text(v)
+            records.append(rec)
+        pq.write_table(pa.Table.from_pylist(records, schema=schema), path)
     else:
         raise ValueError(f"unknown format: {contract.fmt}")
 

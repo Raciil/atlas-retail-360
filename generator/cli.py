@@ -3,6 +3,7 @@
 Usage:
     python -m generator.cli --profile STANDARD
     python -m generator.cli --profile STANDARD --scenario perturbed
+    python -m generator.cli --profile STANDARD --scenario I03
     python -m generator.cli --profile MICRO
 """
 from __future__ import annotations
@@ -13,7 +14,8 @@ from pathlib import Path
 from generator import customers, finance, micro, refdata, sales, stock
 from generator.anomalies import inject, write_perturbed
 from generator.config import PROFILES, REFERENCE_SEED, SCENARIOS, GeneratorConfig, Profile
-from generator.manifest import build_manifest, write_manifest
+from generator.manifest import build_manifest, load_manifest, write_manifest
+from generator.scenarios import BUILDERS, build_incident, write_incident
 from generator.writers import write_source
 
 
@@ -69,15 +71,16 @@ def main(argv: list[str] | None = None) -> None:
     a = p.parse_args(argv)
 
     cfg = GeneratorConfig(seed=a.seed, profile=a.profile, output_dir=Path(a.output_dir), scenario=a.scenario)
-    if cfg.scenario not in ("clean", "perturbed"):
-        raise SystemExit(f"Scenario {cfg.scenario} is not written yet (only 'clean' and 'perturbed').")
+    is_incident = cfg.scenario in BUILDERS
+    if cfg.scenario not in ("clean", "perturbed") and not is_incident:
+        raise SystemExit(f"Unknown scenario {cfg.scenario}.")
 
     out_dir = cfg.output_dir / cfg.profile.lower() / cfg.scenario
     print(f"Generating {cfg.profile} / {cfg.scenario} / seed {cfg.seed} ...")
 
     if cfg.profile == "MICRO":
         if cfg.scenario != "clean":
-            raise SystemExit("MICRO has no perturbed scenario.")
+            raise SystemExit("MICRO only has the clean scenario (incidents need STANDARD or SCALE).")
         written = write_micro(out_dir, cfg.seed, cfg.scenario)
         print(f"\nWritten to {out_dir}\n")
         for cid, results in written.items():
@@ -86,6 +89,21 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     data = build_all(cfg.seed, cfg.spec)
+
+    if is_incident:
+        incident = build_incident(cfg.scenario, data, cfg.seed)
+        manifest_path = write_incident(incident, out_dir, cfg.seed, cfg.profile)
+        manifest = load_manifest(out_dir)
+        print(f"\n{incident.incident_id} - {incident.title}")
+        print(f"Situation : {incident.situation}")
+        print(f"Written to {out_dir}\n")
+        for b in manifest["batches"]:
+            print(f"{b['batch_id']:<18}{b['mode']:<6}{b['source']:<26}{b['rows']:>5} rows")
+        for act in incident.actions:
+            print(f"Action    : {act}")
+        print(f"\nManifest : {manifest_path}")
+        return
+
     anomalies: list[dict] = []
     if cfg.scenario == "perturbed":
         data, anomalies = inject(data, cfg.seed)
