@@ -11,9 +11,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from generator import customers, finance, micro, refdata, sales, stock
+from generator import customers, finance, micro, micro_extra, refdata, sales, stock
 from generator.anomalies import inject, write_perturbed
 from generator.config import PROFILES, REFERENCE_SEED, SCENARIOS, GeneratorConfig, Profile
+from generator.contracts import column_names
 from generator.manifest import build_manifest, load_manifest, write_manifest
 from generator.scenarios import BUILDERS, build_incident, write_incident
 from generator.writers import write_source
@@ -47,16 +48,28 @@ def write_all(data: dict[str, list[dict]], out_dir: Path, batch_id: str = "B0001
     return [write_source(name, rows, out_dir, batch_id) for name, rows in data.items()]
 
 
+def _extra_columns(name: str, rows: list[dict]) -> list[str]:
+    """Columns present in the rows but not in the contract (for example the CDC `op`)."""
+    known = set(column_names(name))
+    extras: list[str] = []
+    for r in rows:
+        extras += [k for k in r if k not in known and k not in extras]
+    return extras
+
+
 def write_micro(out_dir: Path, seed: int = REFERENCE_SEED,
                 scenario: str = "clean") -> dict[str, list[dict]]:
-    """Write the MICRO cases: one folder per case (T01..T10), each with its own manifest.
+    """Write the MICRO cases T01..T16: one folder per case, each with its own manifest.
 
+    T01-T10 come from the PDF (section 18), T11-T16 are the six group-designed oracle cases.
     Empty sources are not written. Returns {case_id: [file infos]}.
     """
     written: dict[str, list[dict]] = {}
-    for cid, case in micro.build_micro().items():
+    cases = {**micro.build_micro(), **micro_extra.build_micro_extra()}
+    for cid, case in cases.items():
         case_dir = Path(out_dir) / cid
-        results = [write_source(name, rows, case_dir) for name, rows in case.items() if rows]
+        results = [write_source(name, rows, case_dir, extra_columns=_extra_columns(name, rows))
+                   for name, rows in case.items() if rows]
         write_manifest(build_manifest(results, seed, "MICRO", scenario), case_dir)
         written[cid] = results
     return written
