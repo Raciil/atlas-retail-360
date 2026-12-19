@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: workspace
+    schema: bronze
+    tables:
+      - name: orders
+      - name: order_lines
+      - name: product_versions
+      - name: fx_rates
+      - name: returns
+      - name: opening_stock
+      - name: stock_movements
+      - name: budgets
+      - name: crm_customers
+      - name: customer_segment_events
+      - name: t15_order_lines
+      - name: t16_order_lines
