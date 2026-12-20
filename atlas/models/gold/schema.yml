@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: dim_product_hist
+    description: "Dimension produit historique, périodes [effective_from, effective_to["
+    data_tests:
+      - no_period_overlap:
+          arguments:
+            key_expr: "case_id || '-' || product_id"
+            from_col: effective_from
+            to_col: effective_to
+          config:
+            where: "case_id != 'T14'"
+
+  - name: dim_customer_segment_hist
+    description: "Dimension segment client historique"
+    data_tests:
+      - no_period_overlap:
+          arguments:
+            key_expr: "case_id || '-' || customer_id"
+            from_col: effective_from
+            to_col: effective_to
