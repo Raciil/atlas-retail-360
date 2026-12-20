@@ -20,3 +20,22 @@ models:
             key_expr: "case_id || '-' || customer_id"
             from_col: effective_from
             to_col: effective_to
+
+  - name: fct_ventes_retours
+    description: "Fait d'événements : une ligne par vente facturée ou par retour accepté. Montants en EUR."
+    columns:
+      - name: event_key
+        description: "Clé unique de l'événement (case|S|order|line ou case|R|return)"
+        data_tests: [unique, not_null]
+      - name: event_type
+        description: "VENTE ou RETOUR"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['VENTE', 'RETOUR']
+      - name: ca_eur
+        description: "CA net en EUR (négatif pour un retour). Null si non valorisé"
+      - name: cost_eur
+        description: "Coût en EUR (négatif si retour remis en stock)"
+      - name: status
+        description: "VALORISE, NON_VALORISE ou ACCEPTE"
