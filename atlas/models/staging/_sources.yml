@@ -17,3 +17,22 @@ sources:
       - name: customer_segment_events
       - name: t15_order_lines
       - name: t16_order_lines
+
+  - name: bronze_std
+    database: workspace
+    schema: bronze_std
+    tables:
+      - name: orders
+      - name: order_lines
+      - name: returns
+      - name: stock_movements
+      - name: opening_stock
+      - name: product_versions
+      - name: fx_rates
+      - name: crm_customers
+      - name: customer_segment_events
+      - name: budgets
+      - name: campaign_spend
+      - name: stores
+      - name: calendar
+      - name: stock_counts
