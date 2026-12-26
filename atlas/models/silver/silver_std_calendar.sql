@@ -1,6 +1,7 @@
 {{ config(materialized='table') }}
 
 select
+    comparable_day,
     try_cast(calendar_date as date) as calendar_date,
     try_cast(month as int) as month,
     try_cast(quarter as int) as quarter,
