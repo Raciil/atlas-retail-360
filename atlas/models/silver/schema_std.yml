@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: silver_std_order_lines
+    description: "Lignes de commande STANDARD, version max par (order_id, line_id)"
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: line_id
+        data_tests: [not_null]
+      - name: source_version
+        data_tests: [not_null]
+
+  - name: silver_std_returns
+    description: "Retours STANDARD, version max par return_id"
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_std_order_lines')
+                field: order_id
+
+  - name: silver_std_stock_movements
+    description: "Mouvements de stock STANDARD, version max par movement_id"
+    columns:
+      - name: movement_id
+        data_tests: [unique, not_null]
+      - name: qty_signed
+        data_tests: [not_null]

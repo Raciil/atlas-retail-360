@@ -1,0 +1,11 @@
+atlas:
+  outputs:
+    dev:
+      catalog: workspace
+      host: TON_HOST.cloud.databricks.com
+      http_path: /sql/1.0/warehouses/TON_ID
+      schema: default
+      threads: 1
+      token: TON_TOKEN_ICI
+      type: databricks
+  target: dev

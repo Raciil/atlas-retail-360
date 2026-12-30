@@ -1,0 +1,7 @@
+snapshots:
+  - name: snap_crm_customers
+    relation: ref('silver_crm_customers')
+    config:
+      unique_key: "case_id || '-' || customer_id"
+      strategy: timestamp
+      updated_at: updated_at

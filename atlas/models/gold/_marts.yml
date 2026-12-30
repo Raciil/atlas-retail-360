@@ -1,0 +1,116 @@
+version: 2
+
+models:
+  - name: mart_rentabilite
+    description: "CA, coût et marge. Grain : mois x pays x magasin x canal x famille."
+    columns:
+      - name: mois
+        description: "Mois de l'événement (vente ou retour)"
+      - name: country
+        description: "Pays du magasin"
+      - name: store_id
+        description: "Magasin"
+      - name: channel
+        description: "Canal de vente"
+      - name: family_id
+        description: "Famille de produits"
+      - name: ca_net
+        description: "Ventes HT nettes de remises moins remboursements acceptés, en EUR"
+      - name: cout_net
+        description: "Coût des ventes moins coût des retours remis en stock, en EUR"
+      - name: marge
+        description: "CA net - coût net, en EUR"
+      - name: taux_marge
+        description: "Marge / CA net ; null si CA net <= 0"
+      - name: ca_retours
+        description: "Effet des retours sur le CA, en EUR"
+      - name: nb_non_valorise
+        description: "Nombre de lignes sans montant en EUR"
+  - name: mart_panier_moyen
+    description: "Panier moyen avant retours. Grain : mois x pays x canal."
+    columns:
+      - name: mois
+        description: "Mois de vente"
+      - name: country
+        description: "Pays du magasin"
+      - name: channel
+        description: "Canal de vente"
+      - name: ventes_avant_retours
+        description: "Ventes nettes avant retours, en EUR"
+      - name: nb_commandes
+        description: "Commandes distinctes avec une facture éligible"
+      - name: panier_moyen
+        description: "Ventes avant retours / nombre de commandes"
+  - name: mart_taux_retour
+    description: "Taux de retour par cohorte de ventes. Grain : mois de vente x famille."
+    columns:
+      - name: mois_vente
+        description: "Mois de la vente d'origine"
+      - name: family_id
+        description: "Famille de produits"
+      - name: qte_facturee
+        description: "Quantité facturée de la cohorte"
+      - name: qte_retournee
+        description: "Quantité retournée acceptée"
+      - name: taux_retour
+        description: "Quantité retournée / quantité facturée"
+      - name: date_arret
+        description: "Date d'arrêt des retours"
+  - name: mart_croissance
+    description: "Croissance annuelle à jours et magasins comparables. Grain : mois x pays."
+    columns:
+      - name: mois
+        description: "Mois N"
+      - name: country
+        description: "Pays"
+      - name: ca_n
+        description: "CA net du mois N, en EUR"
+      - name: ca_n1
+        description: "CA net des jours comparables N-1 ; null sans année de référence"
+      - name: croissance
+        description: "ca_n / ca_n1 - 1 ; null sans référence positive"
+  - name: mart_clients_recurrents
+    description: "Part des clients récurrents. Grain : mois."
+    columns:
+      - name: mois
+        description: "Mois observé"
+      - name: clients_identifies
+        description: "Clients identifiés acheteurs du mois"
+      - name: clients_recurrents
+        description: "Clients avec une vente antérieure au mois"
+      - name: part_recurrents
+        description: "Clients récurrents / clients identifiés"
+      - name: part_commandes_anonymes
+        description: "Part des commandes sans client identifié"
+  - name: mart_couverture_stock
+    description: "Couverture du stock en jours. Grain : produit x magasin x fin de mois."
+    columns:
+      - name: product_id
+        description: "Produit"
+      - name: store_id
+        description: "Magasin"
+      - name: stock_date
+        description: "Dernier jour du mois"
+      - name: stock_fin_jour
+        description: "Stock en fin de journée"
+      - name: sortie_moyenne_28j
+        description: "Quantité vendue sur 28 jours / 28"
+      - name: couverture_jours
+        description: "Stock positif / sortie moyenne ; null sans sortie"
+  - name: mart_qualite
+    description: "Qualité des ventes et retours. Grain : mois x statut x motif x devise."
+    columns:
+      - name: mois
+        description: "Mois de l'événement"
+      - name: status
+        description: "Statut de valorisation"
+      - name: reason
+        description: "Motif du statut"
+      - name: currency
+        description: "Devise d'origine"
+      - name: nb_lignes
+        description: "Nombre de lignes"
+      - name: nb_non_valorise
+        description: "Lignes sans montant en EUR"
+      - name: montant_source_non_valorise
+        description: "Montant non valorisé des ventes, en devise d'origine, avant remise commande"
