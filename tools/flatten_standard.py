@@ -1,19 +1,17 @@
-"""Copie les fichiers STANDARD a plat dans data/raw/standard_flat."""
 import shutil
 from pathlib import Path
 
-SRC = Path("data/raw/standard")
-DST = Path("data/raw/standard_flat")
+src = Path("data/raw/standard/clean")
+dst = Path("data/raw/standard_flat")
+dst.mkdir(parents=True, exist_ok=True)
 
-DST.mkdir(parents=True, exist_ok=True)
-count = 0
+total = 0
+for folder in sorted(p for p in src.iterdir() if p.is_dir()):
+    files = [f for f in folder.rglob("*") if f.suffix in {".csv", ".jsonl", ".parquet"}]
+    if len(files) != 1:
+        raise SystemExit(f"{folder.name}: {[f.name for f in files]}")
+    name = f"{folder.name}__B0001_FULL{files[0].suffix}"
+    shutil.copy2(files[0], dst / name)
+    print(files[0].name, "->", name)
+    total += 1
 
-for f in SRC.rglob("*B0001_FULL*"):
-    if f.suffix not in {".csv", ".jsonl", ".parquet"}:
-        continue
-    name = f"{f.parent.name}__{f.name}" if f.name.startswith("B0001") else f.name
-    shutil.copy2(f, DST / name)
-    print(name)
-    count += 1
-
-print(count, "fichiers copies (attendu : 14)")
