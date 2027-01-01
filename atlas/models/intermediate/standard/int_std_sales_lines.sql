@@ -15,6 +15,7 @@ with lines as (
     join {{ ref('silver_std_orders') }} o
       on o.order_id = l.order_id
     where l.invoice_ts is not null
+      and coalesce(l.op, 'I') <> 'D'  -- deleted lines are not sales
       and not coalesce(l.is_cancelled, false)
       and l.qty_invoiced > 0
       and l.unit_price_ht is not null

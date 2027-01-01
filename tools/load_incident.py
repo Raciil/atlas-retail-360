@@ -11,7 +11,9 @@ from databricks import sql
 
 ROOT = Path(__file__).resolve().parent.parent
 VOLUME = "/Volumes/workspace/bronze_std/raw"
-SUPPORTED = ("I05", "I06", "I09")  # insert-only incidents
+SUPPORTED = ("I05", "I06", "I08", "I09")
+# Incidents whose batches must be loaded one after the other, with a rebuild between.
+STEPS = {"I08": ["B0002", "B0003"]}
 FORMATS = {
     ".csv": "format => 'csv', header => true, inferColumnTypes => false",
     ".jsonl": "format => 'json', primitivesAsString => true",
@@ -21,6 +23,13 @@ TOTALS = """select event_type, status, count(*) as nb_rows,
     round(sum(ca_eur), 2) as sales, round(sum(cost_eur), 2) as cost
     from workspace.default.fct_std_ventes_retours group by all order by 1, 2"""
 PROOFS = {
+    "I08": [
+        """select event_key, ca_eur, status from workspace.default.fct_std_ventes_retours
+           where event_key = 'S|O022534|L2'""",
+        """select source_version, op, unit_price_ht from workspace.bronze_std.order_lines
+           where order_id = 'O022534' and line_id = 'L2'
+           order by cast(source_version as int)""",
+    ],
     "I05": [
         """select count(*) as nb_rows, round(sum(ca_eur), 2) as sales,
            round(sum(cost_eur), 2) as cost from workspace.default.fct_std_ventes_retours
@@ -63,9 +72,9 @@ def proof(cur, incident, title):
     return lines
 
 
-def load(cur, incident):
+def load(cur, incident, batch):
     folder = ROOT / "data" / "raw" / "standard" / incident
-    files = sorted(f for f in folder.glob("*/*") if f.suffix in FORMATS)
+    files = sorted(f for f in folder.glob("*/*") if f.suffix in FORMATS and batch in f.name)
     if not files:
         sys.exit(f"No files in {folder}. Run: python -m generator.run_all")
     tables = []
@@ -104,14 +113,15 @@ def main():
         with connection.cursor() as cur:
             for incident in incidents:
                 report = proof(cur, incident, f"{incident} BEFORE")
-                tables = load(cur, incident)
-                selectors = [f"source:bronze_std.{t}+" for t in tables]
-                subprocess.run(
-                    ["dbt", "run", "--select", *selectors,
-                     "--project-dir", str(ROOT / "atlas"), "--profiles-dir", str(ROOT)],
-                    check=True,
-                )
-                report += proof(cur, incident, f"{incident} AFTER")
+                for batch in STEPS.get(incident, [""]):
+                    tables = load(cur, incident, batch)
+                    selectors = [f"source:bronze_std.{t}+" for t in tables]
+                    subprocess.run(
+                        ["dbt", "run", "--select", *selectors,
+                         "--project-dir", str(ROOT / "atlas"), "--profiles-dir", str(ROOT)],
+                        check=True,
+                    )
+                    report += proof(cur, incident, f"{incident} AFTER {batch}")
                 out = ROOT / "proofs" / f"{incident}.txt"
                 out.write_text("\n".join(report), encoding="utf-8")
                 print("\n".join(report))
