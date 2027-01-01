@@ -43,18 +43,22 @@ joined as (
 )
 
 select
-    product_id,
-    store_id,
-    stock_date,
-    mouvement_jour,
-    opening_qty + sum(mouvement_jour) over (
-        partition by product_id, store_id
-        order by stock_date
+    j.product_id,
+    j.store_id,
+    j.stock_date,
+    j.mouvement_jour,
+    j.opening_qty + sum(j.mouvement_jour) over (
+        partition by j.product_id, j.store_id
+        order by j.stock_date
         rows between unbounded preceding and current row
     ) as stock_fin_jour,
-    (opening_qty + sum(mouvement_jour) over (
-        partition by product_id, store_id
-        order by stock_date
+    -- Pas de rupture avant l'ouverture ni après la fermeture du magasin
+    (j.opening_qty + sum(j.mouvement_jour) over (
+        partition by j.product_id, j.store_id
+        order by j.stock_date
         rows between unbounded preceding and current row
-    )) <= 0 as is_rupture
-from joined
+    )) <= 0
+    and j.stock_date >= s.opening_date
+    and (s.closing_date is null or j.stock_date <= s.closing_date) as is_rupture
+from joined j
+join {{ ref('silver_std_stores') }} s on s.store_id = j.store_id

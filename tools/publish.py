@@ -19,7 +19,8 @@ from databricks import sql
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = [
     "fct_std_ventes_retours", "fct_std_budget_vs_reel", "fct_std_marketing",
-    "fct_std_stock_journalier", "dim_magasin", "mart_rentabilite",
+    "fct_std_stock_journalier", "dim_magasin", "dim_date", "dim_produit",
+    "dim_client", "dim_canal", "dim_campagne", "mart_rentabilite",
     "mart_panier_moyen", "mart_croissance", "mart_couverture_stock",
     "mart_clients_recurrents", "mart_taux_retour", "mart_qualite",
 ]
@@ -46,6 +47,11 @@ def run_checks(cur):
     if one(cur, "select count(*) from workspace.silver_std.silver_std_fx_rates "
                 "where has_conflict"):
         failures.append("conflicting exchange rates")
+    conflicts = one(cur, "select count(*) from workspace.silver_std.std_rejets "
+                         "where reason = 'DOUBLON_CONFLICTUEL' "
+                         "and resolution_status = 'OUVERT'")
+    if conflicts:
+        failures.append(f"{conflicts} conflicting duplicates in the sources")
     # Column contract: the first publication fixes the expected columns.
     broken = []
     for table in TABLES:
@@ -110,7 +116,8 @@ def main():
                 f"insert into {REGISTER} values ('{publication}', current_timestamp(), "
                 f"'{status}', '{commit}', '{batches}', {unvalued}, '{message}')")
             print(f"{publication}: {status} {message}")
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

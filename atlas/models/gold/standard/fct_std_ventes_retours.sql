@@ -35,7 +35,7 @@ select
     return_id,
     return_date as event_date,
     sale_date,
-    cast(null as string) as product_id,
+    product_id,
     family_id,
     store_id,
     channel,

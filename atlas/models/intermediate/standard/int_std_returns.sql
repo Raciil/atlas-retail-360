@@ -22,7 +22,7 @@ with_sale as (
         r.*,
         s.invoice_date as sale_date,
         s.qty as qty_invoiced,
-        s.currency, s.family_id, s.store_id, s.channel,
+        s.currency, s.product_id, s.family_id, s.store_id, s.channel,
         s.customer_id, s.campaign_id,
         s.unit_cost, s.rate_sale, s.rate_cost,
         s.status as sale_status,
@@ -56,7 +56,7 @@ flagged as (
 
 select
     return_id, order_id, line_id, return_date, sale_date,
-    qty_returned, refund_ht, restocked, currency, family_id,
+    qty_returned, refund_ht, restocked, currency, product_id, family_id,
     store_id, channel, customer_id, campaign_id,
     case when reason is null then -(refund_ht * rate_sale) end as ca_effect_eur,
     case when reason is null then

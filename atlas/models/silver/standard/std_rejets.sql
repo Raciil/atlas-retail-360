@@ -1,4 +1,4 @@
--- Quarantine table: sales lines that cannot be counted, with the reason.
+-- Quarantine table: sales lines, returns and conflicting duplicates, with the reason.
 {{ config(materialized='incremental', unique_key='reject_id', incremental_strategy='merge') }}
 
 with lines as (
@@ -44,6 +44,62 @@ not_valued as (
     where status = 'NON_VALORISE'
 ),
 
+rejected_returns as (
+    select
+        'returns' as source_name,
+        return_id as entity_key,
+        cast(null as string) as source_version,
+        cast(null as string) as file_name,
+        to_json(struct(*)) as payload,
+        reason
+    from {{ ref('int_std_returns') }}
+    where status = 'REJETE'
+),
+
+-- Two rows with the same key and the same latest version, but different business values.
+order_conflicts as (
+    select
+        'orders' as source_name,
+        order_id as entity_key,
+        source_version,
+        cast(null as string) as file_name,
+        to_json(collect_set(business_values)) as payload,
+        'DOUBLON_CONFLICTUEL' as reason
+    from (
+        select order_id, source_version,
+               to_json(struct(customer_id, store_id, channel, order_ts, status,
+                              currency, campaign_id, order_discount)) as business_values
+        from {{ source('bronze_std', 'orders') }}
+        where order_id is not null
+        qualify rank() over (
+            partition by order_id order by try_cast(source_version as int) desc) = 1
+    )
+    group by order_id, source_version
+    having count(distinct business_values) > 1
+),
+
+line_conflicts as (
+    select
+        'order_lines' as source_name,
+        concat_ws('|', order_id, line_id) as entity_key,
+        source_version,
+        cast(null as string) as file_name,
+        to_json(collect_set(business_values)) as payload,
+        'DOUBLON_CONFLICTUEL' as reason
+    from (
+        select order_id, line_id, source_version,
+               to_json(struct(product_id, qty_ordered, qty_invoiced, unit_price_ht,
+                              line_discount_ht, invoice_ts, is_cancelled)) as business_values
+        from {{ source('bronze_std', 'order_lines') }}
+        where order_id is not null and line_id is not null
+        qualify rank() over (
+            partition by order_id, line_id
+            order by try_cast(source_version as int) desc) = 1
+    )
+    group by order_id, line_id, source_version
+    having count(distinct business_values) > 1
+),
+
 current_rejects as (
     select
         sha2(concat_ws('|', source_name, entity_key, source_version, reason), 256) as reject_id,
@@ -52,6 +108,12 @@ current_rejects as (
         select * from checked where reason is not null
         union all
         select * from not_valued
+        union all
+        select * from rejected_returns
+        union all
+        select * from order_conflicts
+        union all
+        select * from line_conflicts
     )
     qualify row_number() over (partition by reject_id order by payload) = 1
 )
