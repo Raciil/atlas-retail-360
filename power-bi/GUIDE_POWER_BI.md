@@ -19,12 +19,15 @@ Ne vous connectez jamais à `gold_std` : ces tables ne sont pas certifiées.
 | `v_fct_std_marketing` | `fct_marketing` |
 | `v_mart_croissance` | `mart_croissance` |
 | `v_mart_taux_retour` | `mart_retour` |
-| `v_mart_qualite` | `mart_qualite` |
+| `v_std_rejets` | `std_rejets` |
+| `v_publication` | `publication` |
+| `v_cloture` | `cloture` |
+| `v_cloture_detail` | `cloture_detail` |
 | `v_dim_date`, `v_dim_magasin`, `v_dim_produit`, `v_dim_client`, `v_dim_canal`, `v_dim_campagne` | le même nom sans `v_` |
 
 ## 2. Préparer dans Power Query (Transformer les données)
 
-1. Supprimez la colonne `publication_id` partout.
+1. Supprimez la colonne `publication_id` partout, **sauf dans `publication`**. Dans `std_rejets`, supprimez aussi `payload`.
 2. `dim_produit` : **filtrez `is_current` = Vrai**. Sans ce filtre, un produit a plusieurs lignes et la relation est refusée.
 3. `fct_budget` : ajoutez la colonne personnalisée `date_mois` = `Date.FromText([budget_month] & "-01")`, type Date.
 4. `fct_marketing` : même colonne avec `[mois]`.
@@ -46,7 +49,9 @@ Toutes sont de type **un à plusieurs**, filtre dans **un seul sens** (dimension
 | dim_date | calendar_date | fct_marketing | date_mois |
 | dim_date | calendar_date | mart_croissance | mois |
 | dim_date | calendar_date | mart_retour | mois_vente |
-| dim_date | calendar_date | mart_qualite | mois |
+| dim_magasin | store_id | cloture_detail | store_id |
+| dim_canal | channel | cloture_detail | channel |
+| dim_famille | family_id | cloture_detail | family_id |
 | dim_magasin | store_id | fct_ventes | store_id |
 | dim_magasin | store_id | fct_stock | store_id |
 | dim_produit | product_id | fct_ventes | product_id |
@@ -67,43 +72,45 @@ Toutes sont de type **un à plusieurs**, filtre dans **un seul sens** (dimension
 Ne reliez **pas** `dim_famille` à `dim_produit` : un produit peut changer de famille, et les ventes gardent leur famille d'origine.
 Si Power BI a créé d'autres relations tout seul, supprimez-les.
 
-## 5. Coller les mesures, puis construire 4 pages
+## 5. Coller les mesures, puis construire les 4 pages du sujet (section 15)
 
-Filtre sur toutes les pages : `calendar_date` du 01/09/2024 au 31/08/2026.
-Segments à répéter : `year_month`, `dim_pays[country]`.
+Filtre sur toutes les pages, sauf la page 4 : `calendar_date` du 01/09/2024 au 31/08/2026.
+Segments à répéter sur les pages 1 à 3 : `year_month`, `dim_pays[country]`.
 
 | Page | Cartes | Graphiques |
 |---|---|---|
-| **1. Direction** | CA net, Marge, Taux de marge, Croissance comparable, Atteinte du budget, Statut de la publication | Courbes CA net et Budget par mois ; barres Croissance par pays |
-| **2. Ventes et marge** | Ventes avant retours, Montant des retours, Panier moyen, Clients acheteurs | Barres Taux de marge par famille ; matrice magasin x canal (CA net, Marge, Taux) ; courbe Taux de marge |
-| **3. Stock et retours** | Taux de rupture, Stock fin de période, Taux de retour | Courbe Taux de rupture par mois ; barres par magasin ; Taux de retour par famille |
-| **4. Marketing et qualité** | Dépense marketing, ROAS, Ventes non valorisées, Retours rejetés | Barres ROAS par campagne ; tableau `mart_qualite` (mois, statut, motif, devise, lignes) |
+| **1. Pilotage direction** | CA net, Marge, Taux de marge, Croissance comparable, Atteinte du budget, Statut de la publication, Date de certification | Courbes CA net et Budget par mois ; barres Croissance comparable par pays |
+| **2. Rentabilité commerciale** | Panier moyen, Clients acheteurs, ROAS, Dépense marketing | Barres Taux de marge par famille ; matrice magasin x canal (CA net, Marge, Taux) ; barres ROAS par campagne |
+| **3. Stocks et retours** | Stock fin de période, Taux de rupture, Retours EUR, Taux de retour | Courbe Taux de rupture par mois ; barres Taux de rupture par magasin ; Taux de retour par famille |
+| **4. Confiance et clôture** | Statut de la publication, Date de certification, Version publiée, Ventes non valorisées, Retours rejetés, Rejets ouverts | Segment `cloture_detail[version]` en **sélection unique** ; cartes CA clôture et Marge clôture ; table `cloture` (version, CA, marge, cause) ; carte Ecart V2 - V1 ; barres rejets par motif |
 
-Les ventes non valorisées datent de **septembre 2026**. Sur la page 4, et pour la carte « Statut de la publication »,
-désactivez donc le filtre de dates : sinon elles disparaissent et la publication paraît complète.
+La page 4 répond à une demande précise du sujet : choisir entre « tel que clôturé » (V1) et « retraité » (V2),
+sans jamais mélanger les deux. N'y mettez pas de filtre de dates : les ventes non valorisées datent de septembre 2026.
 
-Certaines mesures ne réagissent pas à tous les filtres, parce que leur table n'a pas le détail :
-Croissance comparable (pays seulement), Taux de retour (famille seulement).
-N'affichez pas ces mesures par magasin.
+Sur la page 1, affichez toujours le statut. S'il vaut `CERTIFIED_PARTIAL`, ajoutez une zone de texte :
+« Montants hors ventes sans taux de change ».
 
-## 6. Vérifier la concordance des 5 KPI
+Croissance comparable se filtre par pays, et Taux de retour par famille. Ne les affichez pas par magasin.
+
+## 6. Prouver la concordance des 5 KPI du sujet
 
 1. `python tools/concordance_kpi.py` écrit `proofs/concordance_kpi.csv`.
-2. Recopiez les valeurs lues dans Power BI et dbt Charts, avec toutes leurs décimales.
-3. Un écart supérieur à 0,01 EUR ou 0,0001 est à expliquer.
+2. Lisez les mêmes KPI dans Power BI et dans `charts/qualite.yml` (tableau de concordance), puis recopiez-les.
+3. Tolérance : 0,01 EUR sur les montants, zéro sur les quantités.
 
-Valeurs obtenues hors Databricks sur les mêmes données (seed 42, incidents I01 à I09 et I11 chargés) :
+Période : 01/09/2024 au 31/08/2026, tous pays. Pour le stock, filtrez le seul jour du 31/08/2026.
 
-| KPI | Valeur de référence |
-|---|---|
-| CA net | 10 493 656,23 EUR |
-| Marge | 2 800 043,80 EUR |
-| Taux de marge | 26,68 % |
-| Croissance comparable | -5,14 % |
-| Atteinte du budget | 159,19 % |
+| KPI | Mesure Power BI | Sans incidents | Avec incidents |
+|---|---|---|---|
+| CA net | CA net | 10 493 639,05 EUR | 10 493 656,23 EUR |
+| Marge | Marge | 2 800 264,91 EUR | 2 800 043,80 EUR |
+| Budget de CA | Budget CA | 6 592 013,81 EUR | 6 592 013,81 EUR |
+| Retours | Retours EUR | 601 078,98 EUR | 601 078,98 EUR |
+| Stock au 31/08/2026 | Stock fin de période | 5 993 | 5 993 |
 
 ## 7. Enregistrer
 
-Enregistrez `power-bi/atlas_retail.pbix`. Mettez des captures des 4 pages dans `proofs/power-bi/`.
+Enregistrez `power-bi/atlas_retail.pbix`. Exportez aussi les 4 pages en PDF (**Fichier > Exporter > PDF**) : le sujet demande les deux.
+Pour rafraîchir après une nouvelle publication : **Accueil > Actualiser**.
 Un `.pbix` en mode Importer contient les données : ici elles sont synthétiques, donc on peut le versionner
 s'il pèse moins de 100 Mo (limite GitHub). Le jeton n'est pas enregistré dans le fichier.

@@ -14,13 +14,13 @@ PERIOD = "mois between date '2024-09-01' and date '2026-08-31'"
 KPIS = {
     "CA net (EUR)": f"select round(sum(ca_net), 2) from {CERTIFIED}.v_mart_rentabilite where {PERIOD}",
     "Marge (EUR)": f"select round(sum(marge), 2) from {CERTIFIED}.v_mart_rentabilite where {PERIOD}",
-    "Taux de marge": f"select round(sum(marge) / sum(ca_net), 6) from {CERTIFIED}.v_mart_rentabilite "
-                     f"where {PERIOD}",
-    "Croissance comparable": f"select round(sum(ca_n) / sum(ca_n1) - 1, 6) from {CERTIFIED}.v_mart_croissance "
-                             "where ca_n1 is not null",
-    "Atteinte du budget": f"select round(sum(ca_net) / sum(budget_ca_eur), 6) "
-                          f"from {CERTIFIED}.v_fct_std_budget_vs_reel "
+    "Budget de CA (EUR)": f"select round(sum(budget_ca_eur), 2) from {CERTIFIED}.v_fct_std_budget_vs_reel "
                           "where budget_month between '2024-09' and '2026-08'",
+    "Retours (EUR)": f"select round(-sum(ca_eur), 2) from {CERTIFIED}.v_fct_std_ventes_retours "
+                     "where event_type = 'RETOUR' "
+                     "and event_date between date '2024-09-01' and date '2026-08-31'",
+    "Stock au 31/08/2026 (unites)": f"select sum(stock_fin_jour) from {CERTIFIED}.v_fct_std_stock_journalier "
+                                    "where stock_date = date '2026-08-31'",
 }
 
 

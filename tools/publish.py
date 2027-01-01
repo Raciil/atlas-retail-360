@@ -16,15 +16,41 @@ from pathlib import Path
 import yaml
 from databricks import sql
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import close_month  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = [
     "fct_std_ventes_retours", "fct_std_budget_vs_reel", "fct_std_marketing",
     "fct_std_stock_journalier", "dim_magasin", "dim_date", "dim_produit",
     "dim_client", "dim_canal", "dim_campagne", "mart_rentabilite",
     "mart_panier_moyen", "mart_croissance", "mart_couverture_stock",
-    "mart_clients_recurrents", "mart_taux_retour", "mart_qualite",
+    "mart_clients_recurrents", "mart_taux_retour", "mart_qualite", "std_rejets",
 ]
 REGISTER = "workspace.certified.register"
+
+
+def origin(table):
+    """Table to copy: rejects live in Silver, everything else in Gold."""
+    return f"workspace.{'silver_std' if table == 'std_rejets' else 'gold_std'}.{table}"
+
+
+def confidence_views(cur):
+    """Views for the trust and closing page: publication, closing totals and detail."""
+    close_month.ensure(cur)
+    cur.execute(f"create or replace view workspace.certified.v_publication as "
+                f"select publication_id, certified_at, status, git_commit, batches, unvalued_sales "
+                f"from {REGISTER} where status like 'CERTIFIED%' and publication_id = "
+                f"(select max_by(publication_id, certified_at) from {REGISTER} "
+                "where status like 'CERTIFIED%')")
+    cur.execute("create or replace view workspace.certified.v_cloture as "
+                "select period, publication_id as version, certified_at, nb_rows, net_sales_eur, "
+                "net_cost_eur, margin_eur, git_commit, cause from "
+                f"{close_month.REGISTER}")
+    cur.execute("create or replace view workspace.certified.v_cloture_detail as "
+                "select date_trunc('month', event_date) as mois, publication_id as version, "
+                "store_id, channel, family_id, sum(ca_eur) as ca_net, sum(cost_eur) as cout_net "
+                f"from {close_month.LINES} group by 1, 2, 3, 4, 5")
 
 
 def one(cur, query):
@@ -58,9 +84,9 @@ def run_checks(cur):
         target = f"workspace.certified.{table}"
         cur.execute(f"create table if not exists {target} as "
                     f"select cast(null as string) as publication_id, * "
-                    f"from workspace.gold_std.{table} limit 0")
+                    f"from {origin(table)} limit 0")
         expected = columns(cur, target)[1:]
-        actual = columns(cur, f"workspace.gold_std.{table}")
+        actual = columns(cur, origin(table))
         if set(expected) != set(actual):
             broken.append(table)
             failures.append(f"columns changed in {table}: "
@@ -103,7 +129,7 @@ def main():
                     cur.execute(
                         f"insert into workspace.certified.{table} by name "
                         f"select '{publication}' as publication_id, * "
-                        f"from workspace.gold_std.{table}")
+                        f"from {origin(table)}")
                     cur.execute(
                         f"create or replace view workspace.certified.v_{table} as "
                         f"select * from workspace.certified.{table} where publication_id = "
@@ -115,6 +141,8 @@ def main():
             cur.execute(
                 f"insert into {REGISTER} values ('{publication}', current_timestamp(), "
                 f"'{status}', '{commit}', '{batches}', {unvalued}, '{message}')")
+            if not failures:
+                confidence_views(cur)
             print(f"{publication}: {status} {message}")
     return 1 if failures else 0
 

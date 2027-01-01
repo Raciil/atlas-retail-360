@@ -2,6 +2,11 @@
 
 Usage, from the repo folder:  python tools/load_incident.py I05 I06 I09
     python tools/load_incident.py I07 [--migrate]
+
+The files are sent to the volume first. Order for a complete replay:
+    I01 I02, close_month.py 2026-01, I03, close_month.py 2026-01 --cause "...",
+    I04 I05 I06 I09 I08 I07, I07 --migrate, I11
+I10 is publish.py --crash, and I12 is a renamed column (see docs/FICHES_INCIDENTS.md).
 """
 import subprocess
 import sys
@@ -9,12 +14,13 @@ from pathlib import Path
 
 import yaml
 from databricks import sql
+from databricks.sdk import WorkspaceClient
 
 ROOT = Path(__file__).resolve().parent.parent
 VOLUME = "/Volumes/workspace/bronze_std/raw"
-SUPPORTED = ("I05", "I06", "I07", "I08", "I09")
+SUPPORTED = ("I01", "I02", "I03", "I04", "I11", "I05", "I06", "I07", "I08", "I09")
 # Incidents whose batches must be loaded one after the other, with a rebuild between.
-STEPS = {"I08": ["B0002", "B0003"], "I07": ["B0002", "B0003", "B0004"]}
+STEPS = {"I02": ["B0002", "B0003"], "I04": ["B0002", "B0003"], "I08": ["B0002", "B0003"], "I07": ["B0002", "B0003", "B0004"]}
 # Data contract: columns a file must have, and those that must be numbers.
 REQUIRED = {
     "orders": ["order_id", "source_version", "customer_id", "store_id", "channel",
@@ -38,6 +44,32 @@ TOTALS = """select event_type, status, count(*) as nb_rows,
     round(sum(ca_eur), 2) as sales, round(sum(cost_eur), 2) as cost
     from workspace.gold_std.fct_std_ventes_retours group by all order by 1, 2"""
 PROOFS = {
+    "I01": [
+        """select source_version, count(*) as nb_bronze, count(distinct order_id, line_id) as nb_keys
+           from workspace.bronze_std.order_lines where file_name like 'I01/%' group by 1""",
+    ],
+    "I02": [
+        """select source_version, unit_price_ht, file_name from workspace.bronze_std.order_lines
+           where order_id = 'O024193' and line_id = 'L2' order by cast(source_version as int)""",
+        """select source_version, unit_price_ht from workspace.silver_std.silver_std_order_lines
+           where order_id = 'O024193' and line_id = 'L2'""",
+    ],
+    "I03": [
+        """select round(sum(ca_eur), 2) as sales_january_2026
+           from workspace.gold_std.fct_std_ventes_retours
+           where event_date between '2026-01-01' and '2026-01-31'""",
+        """select publication_id, net_sales_eur, margin_eur from workspace.closure.register
+           where period = '2026-01' order by certified_at""",
+    ],
+    "I04": [
+        """select entity_key, reason, resolution_status from workspace.silver_std.std_rejets
+           where entity_key like 'O92%' order by entity_key""",
+    ],
+    "I11": [
+        """select count(distinct canonical_customer_id) as buyers, round(sum(ca_eur), 2) as sales
+           from workspace.gold_std.fct_std_ventes_retours
+           where event_type = 'VENTE' and status = 'VALORISE'""",
+    ],
     "I07": [
         """select file_name, reason from workspace.silver_std.refused_files
            order by detected_at""",
@@ -111,7 +143,18 @@ def broken_contract(cur, table, source, new):
     return None
 
 
-def load(cur, incident, batch, migrate):
+def check_january_closed(cur):
+    """I03 corrects January 2026: the month must be closed first, or V1 would be lost."""
+    try:
+        cur.execute("select count(*) from workspace.closure.register where period = '2026-01'")
+        closed = cur.fetchone()[0]
+    except Exception:  # the register does not exist yet
+        closed = 0
+    if not closed:
+        sys.exit("Close January first: python tools/close_month.py 2026-01")
+
+
+def load(cur, incident, batch, migrate, upload):
     folder = ROOT / "data" / "raw" / "standard" / incident
     files = sorted(f for f in folder.glob("*/*") if f.suffix in FORMATS and batch in f.name)
     if not files:
@@ -126,6 +169,7 @@ def load(cur, incident, batch, migrate):
             print(f"{tag}: already loaded, skipped")
             tables.append(table)
             continue
+        upload(f, f"{VOLUME}/{incident}/{table}/{f.name}")
         source = f"read_files('{VOLUME}/{incident}/{table}/{f.name}', {FORMATS[f.suffix]})"
         have = {c.lower() for c in columns(cur, f"select * from {target} limit 0")}
         new = columns(cur, f"select * from {source} limit 0")
@@ -160,15 +204,25 @@ def main():
         sys.exit(f"Give one or more of: {', '.join(SUPPORTED)}")
     profile = yaml.safe_load((ROOT / "profiles.yml").read_text())["atlas"]["outputs"]["dev"]
     (ROOT / "proofs").mkdir(exist_ok=True)
+    client = WorkspaceClient(host=f"https://{profile['host']}", token=profile["token"],
+                             auth_type="pat")
+
+    def upload(local, remote):
+        client.files.create_directory(remote.rsplit("/", 1)[0])
+        with open(local, "rb") as f:
+            client.files.upload(remote, f, overwrite=True)
+
     with sql.connect(server_hostname=profile["host"], http_path=profile["http_path"],
                      access_token=profile["token"]) as connection:
         with connection.cursor() as cur:
             cur.execute(f"create table if not exists {REFUSED} "
                         "(file_name string, reason string, detected_at timestamp)")
             for incident in incidents:
+                if incident == "I03":
+                    check_january_closed(cur)
                 report = proof(cur, incident, f"{incident} BEFORE")
                 for batch in STEPS.get(incident, [""]):
-                    tables = load(cur, incident, batch, migrate)
+                    tables = load(cur, incident, batch, migrate, upload)
                     if not tables:
                         continue
                     selectors = [f"source:bronze_std.{t}+" for t in tables]

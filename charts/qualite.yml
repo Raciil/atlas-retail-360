@@ -1,0 +1,67 @@
+title: Atlas Retail 360 - Qualité et certification
+source: atlas
+regional:
+  locale: {number: fr-FR, time: fr-FR}
+text: |
+  Publication {{ queries.publication.one.publication_id }}, statut **{{ queries.publication.one.status }}**, certifiée le {{ queries.publication.one.certifiee_le }} (UTC), commit {{ queries.publication.one.git_commit }}.
+  Si le statut est CERTIFIED_PARTIAL, les ventes sans taux de change ne sont pas dans les montants.
+queries:
+  publication: >-
+    select publication_id, status, git_commit, cast(certified_at as string) as certifiee_le
+    from workspace.certified.v_publication
+  indicateurs: >-
+    select (select count(*) from workspace.certified.v_fct_std_ventes_retours
+            where status = 'NON_VALORISE') as ventes_non_valorisees,
+           (select count(*) from workspace.certified.v_fct_std_ventes_retours
+            where status = 'REJETE') as retours_rejetes,
+           (select count(*) from workspace.certified.v_std_rejets
+            where resolution_status = 'OUVERT') as rejets_ouverts
+  rejets:
+    sql: |
+      select reason as motif, resolution_status as statut, count(*) as lignes
+      from workspace.certified.v_std_rejets
+      group by 1, 2 order by 3 desc
+  cloture:
+    sql: |
+      select period as mois, version, net_sales_eur as ca_net, margin_eur as marge, cause
+      from workspace.certified.v_cloture
+      order by period, version
+    formats: {ca_net: eur2, marge: eur2}
+  concordance:
+    sql: |
+      select (select sum(ca_net) from workspace.certified.v_mart_rentabilite
+              where mois between date '2024-09-01' and date '2026-08-31') as ca_net,
+             (select sum(marge) from workspace.certified.v_mart_rentabilite
+              where mois between date '2024-09-01' and date '2026-08-31') as marge,
+             (select sum(budget_ca_eur) from workspace.certified.v_fct_std_budget_vs_reel
+              where budget_month between '2024-09' and '2026-08') as budget,
+             (select -sum(ca_eur) from workspace.certified.v_fct_std_ventes_retours
+              where event_type = 'RETOUR'
+                and event_date between date '2024-09-01' and date '2026-08-31') as retours,
+             (select sum(stock_fin_jour) from workspace.certified.v_fct_std_stock_journalier
+              where stock_date = date '2026-08-31') as stock_31_08_2026
+    formats: {ca_net: eur2, marge: eur2, budget: eur2, retours: eur2, stock_31_08_2026: integer}
+charts:
+  k_non_valorisees: {type: kpi, query: indicateurs, value: ventes_non_valorisees, label: Ventes non valorisées}
+  k_retours: {type: kpi, query: indicateurs, value: retours_rejetes, label: Retours rejetés}
+  k_rejets: {type: kpi, query: indicateurs, value: rejets_ouverts, label: Rejets ouverts}
+  t_rejets:
+    type: table
+    title: Lignes rejetées par motif
+    query: rejets
+  t_cloture:
+    type: table
+    title: Clôtures mensuelles, telle que clôturée (V1) et retraitée (V2)
+    query: cloture
+  t_concordance:
+    type: table
+    title: Cinq KPI de concordance, septembre 2024 à août 2026
+    query: concordance
+rows:
+  - cols: [k_non_valorisees, k_retours, k_rejets]
+  - t_cloture
+  - t_rejets
+  - t_concordance
+style:
+  formats:
+    eur2: {spec: ',.2f', suffix: ' EUR'}

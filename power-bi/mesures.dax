@@ -1,6 +1,6 @@
 // Atlas Retail 360 - mesures Power BI
 // Noms de tables attendus : fct_ventes, fct_stock, fct_budget, fct_marketing, mart_croissance,
-// mart_retour, mart_qualite, dim_date, dim_magasin, dim_produit, dim_client, dim_canal,
+// mart_retour, std_rejets, publication, cloture, cloture_detail, dim_date, dim_magasin, dim_produit, dim_client, dim_canal,
 // dim_campagne, dim_pays, dim_famille. Voir GUIDE_POWER_BI.md.
 // Une mesure à la fois : clic droit sur la table > Nouvelle mesure, puis coller.
 
@@ -63,6 +63,8 @@ Budget CA = SUM ( fct_budget[budget_ca_eur] )
 Atteinte du budget = DIVIDE ( SUM ( fct_budget[ca_net] ), [Budget CA] )
 
 // ---------- Retours et stock ----------
+Retours EUR = - [Montant des retours]
+
 Taux de retour =
 DIVIDE ( SUM ( mart_retour[qte_retournee] ), SUM ( mart_retour[qte_facturee] ) )
 
@@ -98,5 +100,28 @@ CALCULATE ( COUNTROWS ( fct_ventes ), fct_ventes[status] = "NON_VALORISE" ) + 0
 Retours rejetes =
 CALCULATE ( COUNTROWS ( fct_ventes ), fct_ventes[status] = "REJETE" ) + 0
 
-Statut de la publication =
-IF ( [Ventes non valorisees] > 0, "Certifiée partielle", "Certifiée" )
+Statut de la publication = MAX ( publication[status] )
+
+Date de certification = MAX ( publication[certified_at] )
+
+Version publiee = MAX ( publication[publication_id] )
+
+Rejets ouverts =
+CALCULATE ( COUNTROWS ( std_rejets ), std_rejets[resolution_status] = "OUVERT" ) + 0
+
+// ---------- Clôture : V1 telle que clôturée, V2 retraitée ----------
+// Une seule version à la fois : sans choix, la mesure reste vide au lieu d'additionner V1 et V2.
+CA cloture =
+IF ( HASONEVALUE ( cloture_detail[version] ), SUM ( cloture_detail[ca_net] ) )
+
+Marge cloture =
+IF (
+    HASONEVALUE ( cloture_detail[version] ),
+    SUM ( cloture_detail[ca_net] ) - SUM ( cloture_detail[cout_net] )
+)
+
+CA V1 = CALCULATE ( SUM ( cloture_detail[ca_net] ), cloture_detail[version] = "V1" )
+
+CA V2 = CALCULATE ( SUM ( cloture_detail[ca_net] ), cloture_detail[version] = "V2" )
+
+Ecart V2 - V1 = IF ( NOT ISBLANK ( [CA V2] ), [CA V2] - [CA V1] )
