@@ -36,3 +36,4 @@ sources:
       - name: stores
       - name: calendar
       - name: stock_counts
+      - name: customer_merge_map

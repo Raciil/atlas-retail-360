@@ -3,7 +3,7 @@
 -- Grain : mois (fenetre d'observation = le mois)
 with achats as (
     select cast(date_trunc('month', sale_date) as date) as mois,
-           customer_id, order_id, sale_date
+           canonical_customer_id as customer_id, order_id, sale_date
     from {{ ref('fct_std_ventes_retours') }}
     where return_id is null and ca_eur is not null and qty_event > 0
 ),

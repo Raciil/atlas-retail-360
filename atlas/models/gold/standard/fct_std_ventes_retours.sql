@@ -1,6 +1,8 @@
 {{ config(materialized='table') }}
 
 -- Grain : une ligne par vente facturée (order, line) OU par retour accepté (return)
+with events as (
+
 select
     'VENTE' as event_type,
     concat('S|', order_id, '|', line_id) as event_key,
@@ -46,3 +48,13 @@ select
     status,
     reason
 from {{ ref('int_std_returns') }}
+
+)
+
+-- customer_id keeps the source identifier; canonical_customer_id is the merged one.
+select
+    e.*,
+    coalesce(m.canonical_customer_id, e.customer_id) as canonical_customer_id
+from events e
+left join {{ ref('silver_std_customer_merge') }} m
+  on m.source_customer_id = e.customer_id
