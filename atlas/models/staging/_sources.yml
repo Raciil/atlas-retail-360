@@ -3,7 +3,7 @@ version: 2
 sources:
   - name: bronze
     database: workspace
-    schema: bronze
+    schema: bronze_micro
     tables:
       - name: orders
       - name: order_lines
