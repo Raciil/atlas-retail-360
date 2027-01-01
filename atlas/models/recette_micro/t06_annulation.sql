@@ -26,7 +26,7 @@ anomalies as (
 select
     coalesce(sum(e.base), 0) as ca_net,
     coalesce(sum(e.qty * cast(p.unit_cost as decimal(18,4))), 0) as cout,
-    (select nb from anomalies) as nb_cancelled_but_invoiced
+    (select anomalies.nb from anomalies) as nb_cancelled_but_invoiced
 from eligible e
 left join {{ source('bronze', 'product_versions') }} p
   on p.product_id = e.product_id and p.case_id = e.case_id
