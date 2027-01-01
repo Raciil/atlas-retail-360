@@ -1,0 +1,16 @@
+=== I06 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346492.72
+VENTE | VALORISE | 54028 | 11095457.94 | 8040292.57
+
+return_id | qty_event | ca_eur | status | reason
+
+=== I06 AFTER ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | VALORISE | 54028 | 11095457.94 | 8040292.57
+
+return_id | qty_event | ca_eur | status | reason
+R910001 | 1.0000 | -30.749205 | ACCEPTE | None
+R910002 | 1.0000 | None | REJETE | RETOUR_EXCESSIF

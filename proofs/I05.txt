@@ -1,0 +1,24 @@
+=== I05 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54028 | 11095457.94 | 8040028.93
+
+nb_rows | sales | cost
+91 | 8287.57 | 3587.46
+
+effective_from | effective_to | unit_cost | has_overlap
+2024-01-01 | 2025-09-26 | 22.7900 | False
+2025-09-26 | None | 25.3500 | False
+
+=== I05 AFTER ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346492.72
+VENTE | VALORISE | 54028 | 11095457.94 | 8040292.57
+
+nb_rows | sales | cost
+91 | 8287.57 | 3851.10
+
+effective_from | effective_to | unit_cost | has_overlap
+2024-01-01 | 2025-09-26 | 22.7900 | False
+2025-09-26 | 2026-01-15 | 25.3500 | False
+2026-01-15 | None | 30.4200 | False

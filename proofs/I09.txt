@@ -1,0 +1,19 @@
+=== I09 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | VALORISE | 54028 | 11095457.94 | 8040292.57
+
+order_id | currency | net_sale | net_sale_eur | status | reason
+
+=== I09 AFTER ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | NON_VALORISE | 3 | None | None
+VENTE | VALORISE | 54028 | 11095457.94 | 8040292.57
+
+order_id | currency | net_sale | net_sale_eur | status | reason
+O930001 | CHF | 185.890000 | None | NON_VALORISE | TAUX_MANQUANT
+O930002 | CHF | 176.080000 | None | NON_VALORISE | TAUX_MANQUANT
+O930003 | EUR | 64.020000 | None | NON_VALORISE | TAUX_MANQUANT
