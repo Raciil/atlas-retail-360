@@ -1,0 +1,25 @@
+=== I04 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095134.91 | 8039948.93
+
+entity_key | reason | resolution_status
+
+=== I04 AFTER B0002 ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | NON_VALORISE | 2 | None | None
+VENTE | VALORISE | 54026 | 11095134.91 | 8039948.93
+
+entity_key | reason | resolution_status
+O920001|L1 | VERSION_PRODUIT_INVALIDE | OUVERT
+O920002|L1 | VERSION_PRODUIT_INVALIDE | OUVERT
+
+=== I04 AFTER B0003 ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54028 | 11095457.94 | 8040028.93
+
+entity_key | reason | resolution_status
+O920001|L1 | VERSION_PRODUIT_INVALIDE | RESOLU
+O920002|L1 | VERSION_PRODUIT_INVALIDE | RESOLU

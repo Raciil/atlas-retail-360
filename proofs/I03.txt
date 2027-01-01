@@ -1,0 +1,21 @@
+=== I03 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095131.65 | 8039948.93
+
+sales_january_2026
+481820.88
+
+publication_id | net_sales_eur | margin_eur
+V1 | 481820.88 | 123339.14
+
+=== I03 AFTER  ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095134.91 | 8039948.93
+
+sales_january_2026
+481824.13
+
+publication_id | net_sales_eur | margin_eur
+V1 | 481820.88 | 123339.14

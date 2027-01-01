@@ -1,0 +1,37 @@
+=== I02 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095120.30 | 8039948.93
+
+source_version | unit_price_ht | file_name
+1 | 378.47 | order_lines__B0001_FULL.csv
+
+source_version | unit_price_ht
+1 | 378.4700
+
+=== I02 AFTER B0002 ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095131.65 | 8039948.93
+
+source_version | unit_price_ht | file_name
+1 | 378.47 | order_lines__B0001_FULL.csv
+2 | 382.25 | I02/order_lines__B0002_CDC.csv
+4 | 389.82 | I02/order_lines__B0002_CDC.csv
+
+source_version | unit_price_ht
+4 | 389.8200
+
+=== I02 AFTER B0003 ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095131.65 | 8039948.93
+
+source_version | unit_price_ht | file_name
+1 | 378.47 | order_lines__B0001_FULL.csv
+2 | 382.25 | I02/order_lines__B0002_CDC.csv
+3 | 386.04 | I02/order_lines__B0003_CDC.csv
+4 | 389.82 | I02/order_lines__B0002_CDC.csv
+
+source_version | unit_price_ht
+4 | 389.8200

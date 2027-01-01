@@ -1,0 +1,19 @@
+=== I11 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | NON_VALORISE | 3 | None | None
+VENTE | VALORISE | 54028 | 11095460.52 | 8040292.57
+
+buyers | sales
+5176 | 11095460.52
+
+=== I11 AFTER  ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | NON_VALORISE | 3 | None | None
+VENTE | VALORISE | 54028 | 11095460.52 | 8040292.57
+
+buyers | sales
+5175 | 11095460.52

@@ -1,0 +1,14 @@
+=== I01 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54023 | 11094718.03 | 8039841.50
+
+source_version | nb_bronze | nb_keys
+
+=== I01 AFTER  ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3619 | -601078.98 | -346467.37
+VENTE | VALORISE | 54026 | 11095120.30 | 8039948.93
+
+source_version | nb_bronze | nb_keys
+1 | 6 | 3
