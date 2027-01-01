@@ -8,7 +8,7 @@ Problème : les ventes augmentent mais la marge baisse, les stocks sont incohér
 et des campagnes semblent rentables alors que des commandes sont retournées.
 
 ## Technologies
-Python, Databricks, Delta Lake, dbt, Power BI
+Python, Databricks, Delta Lake, dbt, dbt Charts, Power BI
 
 ## Équipe
 - Mouhamed Racil Tounsy
@@ -46,18 +46,37 @@ Contrôle indépendant d'un jeu écrit :
 python -m oracles.invariants --dir data/raw/standard/clean
 ```
 
+## Construire, tester et publier sur Databricks
+
+Copier `profiles.yml.example` en `profiles.yml` (jamais dans Git), charger Bronze avec `ingestion/*.sql`, puis :
+
+```bash
+python tools/run_pipeline.py --partial   # dbt run, snapshot, test, puis publication certifiée
+python tools/ci_local.py                 # contrôles avant chaque push, sans Databricks
+```
+
+## Tableaux de bord
+
+- **Power BI :** suivre `power-bi/GUIDE_POWER_BI.md`.
+- **dbt Charts :** `pip install "dbt-charts[databricks]==1.0.0"`, puis `dct serve` avec la variable
+  d'environnement `DBT_PROFILES_DIR` égale à `.`.
+
 ## Organisation du dépôt
 
 | Dossier | Rôle |
 |---|---|
-| `generator/` | fabrique les données : configuration, contrats, référentiels, ventes, stock, finance, anomalies, incidents, écriture des fichiers et manifest |
-| `oracles/` | calculs de référence écrits à part, résultats attendus à la main, invariants indépendants |
-| `tests/` | tests pytest du générateur et des oracles |
+| `generator/` | fabrique les données, les 15 anomalies et les 12 incidents |
+| `oracles/` | résultats de référence, indépendants du code de production |
+| `tests/` | tests pytest |
+| `ingestion/` | chargement de Bronze dans Databricks |
+| `atlas/` | projet dbt : Silver, Gold, tests, snapshot |
+| `tools/` | incidents, publication, orchestration, contrôles, performance |
+| `charts/`, `power-bi/` | tableaux de bord |
+| `docs/` | architecture, KPI, dictionnaire, runbook, fiches d'incidents, note à la direction |
+| `proofs/` | preuves d'exécution |
 | `data/` | sorties générées (ignoré par Git) |
-
-À venir : `ingestion/` (chargement Bronze sur Databricks) et `dbt_project/` (Silver, Gold, tests).
 
 ## Principes
 - Un manifest par génération : lots, fichiers, nombre de lignes, checksum.
 - Les cas MICRO ont des réponses calculées à la main, indépendantes du code de production.
-- La logique métier Silver et Gold sera écrite en SQL dbt ; Python sert à générer, ingérer et contrôler.
+- La logique métier Silver et Gold est écrite en SQL dbt ; Python sert à générer, ingérer et contrôler.
