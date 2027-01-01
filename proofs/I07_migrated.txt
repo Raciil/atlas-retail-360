@@ -1,0 +1,48 @@
+=== I07 BEFORE ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | NON_VALORISE | 3 | None | None
+VENTE | VALORISE | 54028 | 11095460.52 | 8040292.57
+
+file_name | reason
+I07/order_lines__B0003_CDC.csv | missing columns: unit_price_ht
+I07/order_lines__B0004_CDC.csv | qty_invoiced is not a number in 2 rows
+
+file_name | nb_rows
+I07/orders__B0002_CDC.jsonl | 3
+
+file_name | nb_rows
+
+=== I07 AFTER B0002 ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | NON_VALORISE | 3 | None | None
+VENTE | VALORISE | 54028 | 11095460.52 | 8040292.57
+
+file_name | reason
+I07/order_lines__B0003_CDC.csv | missing columns: unit_price_ht
+I07/order_lines__B0004_CDC.csv | qty_invoiced is not a number in 2 rows
+
+file_name | nb_rows
+I07/orders__B0002_CDC.jsonl | 3
+
+file_name | nb_rows
+
+=== I07 AFTER B0003 ===
+event_type | status | nb_rows | sales | cost
+RETOUR | ACCEPTE | 3620 | -601109.73 | -346513.03
+RETOUR | REJETE | 1 | None | None
+VENTE | NON_VALORISE | 3 | None | None
+VENTE | VALORISE | 54028 | 11095460.52 | 8040292.57
+
+file_name | reason
+I07/order_lines__B0003_CDC.csv | missing columns: unit_price_ht
+I07/order_lines__B0004_CDC.csv | qty_invoiced is not a number in 2 rows
+
+file_name | nb_rows
+I07/orders__B0002_CDC.jsonl | 3
+
+file_name | nb_rows
+I07/order_lines__B0003_CDC.csv | 3

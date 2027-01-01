@@ -1,6 +1,7 @@
 """Load incidents into bronze_std, rebuild with dbt and save before/after proof.
 
 Usage, from the repo folder:  python tools/load_incident.py I05 I06 I09
+    python tools/load_incident.py I07 [--migrate]
 """
 import subprocess
 import sys
@@ -11,9 +12,23 @@ from databricks import sql
 
 ROOT = Path(__file__).resolve().parent.parent
 VOLUME = "/Volumes/workspace/bronze_std/raw"
-SUPPORTED = ("I05", "I06", "I08", "I09")
+SUPPORTED = ("I05", "I06", "I07", "I08", "I09")
 # Incidents whose batches must be loaded one after the other, with a rebuild between.
-STEPS = {"I08": ["B0002", "B0003"]}
+STEPS = {"I08": ["B0002", "B0003"], "I07": ["B0002", "B0003", "B0004"]}
+# Data contract: columns a file must have, and those that must be numbers.
+REQUIRED = {
+    "orders": ["order_id", "source_version", "customer_id", "store_id", "channel",
+               "order_ts", "status", "currency", "campaign_id", "order_discount",
+               "updated_at"],
+    "order_lines": ["order_id", "line_id", "source_version", "product_id",
+                    "qty_ordered", "qty_invoiced", "unit_price_ht",
+                    "line_discount_ht", "invoice_ts", "is_cancelled", "updated_at"],
+}
+NUMERIC = {
+    "orders": ["order_discount"],
+    "order_lines": ["qty_ordered", "qty_invoiced", "unit_price_ht", "line_discount_ht"],
+}
+REFUSED = "workspace.silver_std.refused_files"
 FORMATS = {
     ".csv": "format => 'csv', header => true, inferColumnTypes => false",
     ".jsonl": "format => 'json', primitivesAsString => true",
@@ -23,6 +38,14 @@ TOTALS = """select event_type, status, count(*) as nb_rows,
     round(sum(ca_eur), 2) as sales, round(sum(cost_eur), 2) as cost
     from workspace.gold_std.fct_std_ventes_retours group by all order by 1, 2"""
 PROOFS = {
+    "I07": [
+        """select file_name, reason from workspace.silver_std.refused_files
+           order by detected_at""",
+        """select file_name, count(*) as nb_rows from workspace.bronze_std.orders
+           where file_name like 'I07/%' group by file_name""",
+        """select file_name, count(*) as nb_rows from workspace.bronze_std.order_lines
+           where file_name like 'I07/%' group by file_name""",
+    ],
     "I08": [
         """select event_key, ca_eur, status from workspace.gold_std.fct_std_ventes_retours
            where event_key = 'S|O022534|L2'""",
@@ -72,7 +95,23 @@ def proof(cur, incident, title):
     return lines
 
 
-def load(cur, incident, batch):
+def broken_contract(cur, table, source, new):
+    """Return why a file breaks the contract, or None if it is compatible."""
+    if table not in REQUIRED:
+        return None
+    lacking = [c for c in REQUIRED[table] if c not in new]
+    if lacking:
+        return "missing columns: " + ", ".join(lacking)
+    for column in NUMERIC[table]:
+        cur.execute(f"select count(*) from {source} where `{column}` is not null "
+                    f"and try_cast(`{column}` as decimal(18,4)) is null")
+        bad = cur.fetchone()[0]
+        if bad:
+            return f"{column} is not a number in {bad} rows"
+    return None
+
+
+def load(cur, incident, batch, migrate):
     folder = ROOT / "data" / "raw" / "standard" / incident
     files = sorted(f for f in folder.glob("*/*") if f.suffix in FORMATS and batch in f.name)
     if not files:
@@ -82,14 +121,25 @@ def load(cur, incident, batch):
         table = f.parent.name
         target = f"workspace.bronze_std.{table}"
         tag = f"{incident}/{f.name}"
-        tables.append(table)
         cur.execute(f"select count(*) from {target} where file_name = '{tag}'")
         if cur.fetchone()[0]:
             print(f"{tag}: already loaded, skipped")
+            tables.append(table)
             continue
         source = f"read_files('{VOLUME}/{incident}/{table}/{f.name}', {FORMATS[f.suffix]})"
         have = {c.lower() for c in columns(cur, f"select * from {target} limit 0")}
         new = columns(cur, f"select * from {source} limit 0")
+        if migrate and "unit_price" in new and "unit_price_ht" not in new:
+            source = (f"(select * except (unit_price), unit_price as unit_price_ht "
+                      f"from {source})")
+            new = ["unit_price_ht" if c == "unit_price" else c for c in new]
+            print(f"{tag}: migration applied, unit_price -> unit_price_ht")
+        reason = broken_contract(cur, table, source, new)
+        if reason:
+            cur.execute(f"insert into {REFUSED} values "
+                        f"('{tag}', '{reason}', current_timestamp())")
+            print(f"{tag}: REFUSED, {reason}")
+            continue
         missing = [c for c in new if c.lower() not in have]
         if missing:
             added = ", ".join(f"`{c}` STRING" for c in missing)
@@ -99,11 +149,13 @@ def load(cur, incident, batch):
             f"select *, '{tag}' as file_name from {source}"
         )
         print(f"{tag}: loaded")
+        tables.append(table)
     return sorted(set(tables))
 
 
 def main():
-    incidents = sys.argv[1:]
+    migrate = "--migrate" in sys.argv
+    incidents = [a for a in sys.argv[1:] if a != "--migrate"]
     if not incidents or any(i not in SUPPORTED for i in incidents):
         sys.exit(f"Give one or more of: {', '.join(SUPPORTED)}")
     profile = yaml.safe_load((ROOT / "profiles.yml").read_text())["atlas"]["outputs"]["dev"]
@@ -111,10 +163,14 @@ def main():
     with sql.connect(server_hostname=profile["host"], http_path=profile["http_path"],
                      access_token=profile["token"]) as connection:
         with connection.cursor() as cur:
+            cur.execute(f"create table if not exists {REFUSED} "
+                        "(file_name string, reason string, detected_at timestamp)")
             for incident in incidents:
                 report = proof(cur, incident, f"{incident} BEFORE")
                 for batch in STEPS.get(incident, [""]):
-                    tables = load(cur, incident, batch)
+                    tables = load(cur, incident, batch, migrate)
+                    if not tables:
+                        continue
                     selectors = [f"source:bronze_std.{t}+" for t in tables]
                     subprocess.run(
                         ["dbt", "run", "--select", *selectors,
@@ -122,7 +178,8 @@ def main():
                         check=True,
                     )
                     report += proof(cur, incident, f"{incident} AFTER {batch}")
-                out = ROOT / "proofs" / f"{incident}.txt"
+                suffix = "_migrated" if migrate else ""
+                out = ROOT / "proofs" / f"{incident}{suffix}.txt"
                 out.write_text("\n".join(report), encoding="utf-8")
                 print("\n".join(report))
                 print(f"Proof saved in {out}")
