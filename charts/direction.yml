@@ -1,0 +1,128 @@
+title: Atlas Retail 360 - Direction
+source: atlas
+regional:
+  locale: {number: fr-FR, time: fr-FR}
+text: |
+  Période : septembre 2024 à août 2026, montants en EUR. Source : dernière publication certifiée.
+  {{ queries.fiabilite.one.ventes_non_valorisees }} vente(s) sans montant en EUR dans la publication (taux de change manquant), non comptée(s).
+variables:
+  pays:
+    options:
+      query: liste_pays
+      column: country
+queries:
+  liste_pays: select distinct country from workspace.certified.v_dim_magasin order by country
+  fiabilite: >-
+    select count(*) as ventes_non_valorisees
+    from workspace.certified.v_fct_std_ventes_retours
+    where status = 'NON_VALORISE'
+  kpis:
+    sql: |
+      with ventes as (
+          select sum(ca_net) as ca_net, sum(marge) as marge
+          from workspace.certified.v_mart_rentabilite
+          where mois between date '2024-09-01' and date '2026-08-31'
+            and {{ filter('country', pays) }}
+      ),
+      budget as (
+          select sum(ca_net) as ca_net, sum(budget_ca_eur) as budget
+          from workspace.certified.v_fct_std_budget_vs_reel
+          where budget_month between '2024-09' and '2026-08'
+            and {{ filter('country', pays) }}
+      ),
+      croissance as (
+          select sum(ca_n) / nullif(sum(ca_n1), 0) - 1 as croissance
+          from workspace.certified.v_mart_croissance
+          where ca_n1 is not null and {{ filter('country', pays) }}
+      )
+      select v.ca_net, v.marge, v.marge / nullif(v.ca_net, 0) as taux_marge,
+             b.ca_net / nullif(b.budget, 0) as atteinte_budget, c.croissance
+      from ventes v cross join budget b cross join croissance c
+    formats: {ca_net: eur, marge: eur, taux_marge: percent, atteinte_budget: percent, croissance: percent_delta}
+  mensuel:
+    sql: |
+      select cast(concat(budget_month, '-01') as date) as mois,
+             sum(ca_net) as ca_net, sum(budget_ca_eur) as budget
+      from workspace.certified.v_fct_std_budget_vs_reel
+      where budget_month between '2024-09' and '2026-08' and {{ filter('country', pays) }}
+      group by 1 order by 1
+    formats: {ca_net: eur, budget: eur}
+  taux_marge_mensuel:
+    sql: |
+      select mois, sum(marge) / nullif(sum(ca_net), 0) as taux_marge
+      from workspace.certified.v_mart_rentabilite
+      where mois between date '2024-09-01' and date '2026-08-31' and {{ filter('country', pays) }}
+      group by 1 order by 1
+    formats: {taux_marge: percent}
+  familles:
+    sql: |
+      select case family_id when 'F1' then 'Electronique' when 'F2' then 'Maison'
+                  when 'F3' then 'Mode' when 'F4' then 'Sport'
+                  when 'F5' then 'Beaute' when 'F6' then 'Alimentaire' end as famille,
+             case when mois < date '2025-09-01' then '2024-2025' else '2025-2026' end as exercice,
+             sum(marge) / nullif(sum(ca_net), 0) as taux_marge
+      from workspace.certified.v_mart_rentabilite
+      where mois between date '2024-09-01' and date '2026-08-31' and {{ filter('country', pays) }}
+      group by 1, 2 order by 1, 2
+    formats: {taux_marge: percent}
+  panier:
+    sql: |
+      select mois, sum(panier_moyen * nb_commandes) / nullif(sum(nb_commandes), 0) as panier
+      from workspace.certified.v_mart_panier_moyen
+      where mois between date '2024-09-01' and date '2026-08-31' and {{ filter('country', pays) }}
+      group by 1 order by 1
+    formats: {panier: eur}
+  croissance_pays:
+    sql: |
+      select country as pays, sum(ca_n) / nullif(sum(ca_n1), 0) - 1 as croissance
+      from workspace.certified.v_mart_croissance
+      where ca_n1 is not null and {{ filter('country', pays) }}
+      group by 1 order by 1
+    formats: {croissance: percent_delta}
+charts:
+  k_ca: {type: kpi, query: kpis, value: ca_net, label: CA net}
+  k_marge: {type: kpi, query: kpis, value: marge, label: Marge}
+  k_taux: {type: kpi, query: kpis, value: taux_marge, label: Taux de marge}
+  k_croissance: {type: kpi, query: kpis, value: croissance, label: Croissance comparable}
+  k_budget: {type: kpi, query: kpis, value: atteinte_budget, label: Atteinte du budget}
+  ca_budget:
+    type: line
+    title: CA net et budget par mois
+    query: mensuel
+    x: mois
+    y: [ca_net, budget]
+    y_label: EUR
+    field_labels: {ca_net: CA net, budget: Budget}
+  marge_mois:
+    type: line
+    title: Taux de marge par mois
+    query: taux_marge_mensuel
+    x: mois
+    y: taux_marge
+  marge_famille:
+    type: bar
+    title: Taux de marge par famille et exercice
+    query: familles
+    x: famille
+    y: taux_marge
+    color: exercice
+  panier_mois:
+    type: line
+    title: Panier moyen par mois, avant retours
+    query: panier
+    x: mois
+    y: panier
+  croissance_par_pays:
+    type: bar
+    title: Croissance comparable par pays, 2025-2026
+    query: croissance_pays
+    x: pays
+    y: croissance
+rows:
+  - cols: [k_ca, k_marge, k_taux, k_croissance, k_budget]
+  - ca_budget
+  - cols: [marge_mois, marge_famille]
+  - cols: [panier_mois, croissance_par_pays]
+style:
+  formats:
+    eur: {spec: ',.0f', suffix: ' EUR'}

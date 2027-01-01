@@ -1,0 +1,102 @@
+// Atlas Retail 360 - mesures Power BI
+// Noms de tables attendus : fct_ventes, fct_stock, fct_budget, fct_marketing, mart_croissance,
+// mart_retour, mart_qualite, dim_date, dim_magasin, dim_produit, dim_client, dim_canal,
+// dim_campagne, dim_pays, dim_famille. Voir GUIDE_POWER_BI.md.
+// Une mesure à la fois : clic droit sur la table > Nouvelle mesure, puis coller.
+
+// ---------- Tables calculées (Modélisation > Nouvelle table) ----------
+dim_pays = DISTINCT ( dim_magasin[country] )
+
+dim_famille =
+DATATABLE (
+    "family_id", STRING,
+    "famille", STRING,
+    {
+        { "F1", "Electronique" }, { "F2", "Maison" }, { "F3", "Mode" },
+        { "F4", "Sport" }, { "F5", "Beauté" }, { "F6", "Alimentaire" }
+    }
+)
+
+// ---------- Ventes et marge ----------
+CA net = SUM ( fct_ventes[ca_eur] )
+
+Cout net = SUM ( fct_ventes[cost_eur] )
+
+Marge = [CA net] - [Cout net]
+
+Taux de marge = IF ( [CA net] > 0, DIVIDE ( [Marge], [CA net] ) )
+
+Ventes avant retours =
+CALCULATE ( SUM ( fct_ventes[ca_eur] ), fct_ventes[event_type] = "VENTE" )
+
+Montant des retours =
+CALCULATE ( SUM ( fct_ventes[ca_eur] ), fct_ventes[event_type] = "RETOUR" )
+
+Nombre de commandes =
+CALCULATE (
+    DISTINCTCOUNT ( fct_ventes[order_id] ),
+    fct_ventes[event_type] = "VENTE",
+    fct_ventes[status] = "VALORISE"
+)
+
+Panier moyen = DIVIDE ( [Ventes avant retours], [Nombre de commandes] )
+
+Clients acheteurs =
+CALCULATE (
+    DISTINCTCOUNTNOBLANK ( fct_ventes[canonical_customer_id] ),
+    fct_ventes[event_type] = "VENTE",
+    fct_ventes[status] = "VALORISE"
+)
+
+// ---------- Croissance comparable et budget ----------
+CA N comparable =
+CALCULATE ( SUM ( mart_croissance[ca_n] ), NOT ISBLANK ( mart_croissance[ca_n1] ) )
+
+CA N-1 comparable = SUM ( mart_croissance[ca_n1] )
+
+Croissance comparable =
+IF ( [CA N-1 comparable] > 0, DIVIDE ( [CA N comparable], [CA N-1 comparable] ) - 1 )
+
+Budget CA = SUM ( fct_budget[budget_ca_eur] )
+
+// CA lu dans fct_budget : il est déjà au grain du budget, donc jamais multiplié.
+Atteinte du budget = DIVIDE ( SUM ( fct_budget[ca_net] ), [Budget CA] )
+
+// ---------- Retours et stock ----------
+Taux de retour =
+DIVIDE ( SUM ( mart_retour[qte_retournee] ), SUM ( mart_retour[qte_facturee] ) )
+
+Jours produit en rupture =
+CALCULATE ( COUNTROWS ( fct_stock ), fct_stock[is_rupture] = TRUE () )
+
+Jours produit ouverts =
+COUNTROWS (
+    FILTER (
+        fct_stock,
+        fct_stock[stock_date] >= RELATED ( dim_magasin[opening_date] )
+            && (
+                ISBLANK ( RELATED ( dim_magasin[closing_date] ) )
+                    || fct_stock[stock_date] <= RELATED ( dim_magasin[closing_date] )
+            )
+    )
+)
+
+Taux de rupture = DIVIDE ( [Jours produit en rupture], [Jours produit ouverts] )
+
+// Un stock ne s'additionne pas dans le temps : on prend le dernier jour affiché.
+Stock fin de periode =
+CALCULATE ( SUM ( fct_stock[stock_fin_jour] ), LASTDATE ( fct_stock[stock_date] ) )
+
+// ---------- Marketing et qualité ----------
+Depense marketing = SUM ( fct_marketing[depense_eur] )
+
+ROAS = DIVIDE ( SUM ( fct_marketing[revenu_attribue] ), [Depense marketing] )
+
+Ventes non valorisees =
+CALCULATE ( COUNTROWS ( fct_ventes ), fct_ventes[status] = "NON_VALORISE" ) + 0
+
+Retours rejetes =
+CALCULATE ( COUNTROWS ( fct_ventes ), fct_ventes[status] = "REJETE" ) + 0
+
+Statut de la publication =
+IF ( [Ventes non valorisees] > 0, "Certifiée partielle", "Certifiée" )

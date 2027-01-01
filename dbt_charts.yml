@@ -1,0 +1,7 @@
+# dbt Charts : les boards sont dans charts/. La connexion vient de profiles.yml (jamais dans Git).
+# Avant de lancer dct : DBT_PROFILES_DIR doit pointer sur la racine du projet.
+sources:
+  atlas:
+    type: dbt_profile
+    profile: atlas
+    target: dev
