@@ -39,11 +39,11 @@ def columns(cur, table):
 def run_checks(cur):
     """Return (blocking failures, number of sales not valued)."""
     failures = []
-    fact = "workspace.default.fct_std_ventes_retours"
+    fact = "workspace.gold_std.fct_std_ventes_retours"
     unvalued = one(cur, f"select count(*) from {fact} where status = 'NON_VALORISE'")
     if one(cur, f"select count(*) - count(distinct event_key) from {fact}"):
         failures.append("duplicate keys in sales and returns")
-    if one(cur, "select count(*) from workspace.default.silver_std_fx_rates "
+    if one(cur, "select count(*) from workspace.silver_std.silver_std_fx_rates "
                 "where has_conflict"):
         failures.append("conflicting exchange rates")
     # Column contract: the first publication fixes the expected columns.
@@ -52,16 +52,16 @@ def run_checks(cur):
         target = f"workspace.certified.{table}"
         cur.execute(f"create table if not exists {target} as "
                     f"select cast(null as string) as publication_id, * "
-                    f"from workspace.default.{table} limit 0")
+                    f"from workspace.gold_std.{table} limit 0")
         expected = columns(cur, target)[1:]
-        actual = columns(cur, f"workspace.default.{table}")
+        actual = columns(cur, f"workspace.gold_std.{table}")
         if set(expected) != set(actual):
             broken.append(table)
             failures.append(f"columns changed in {table}: "
                             f"{sorted(set(expected) ^ set(actual))}")
     if "mart_rentabilite" not in broken:
         gap = one(cur, f"select abs((select sum(ca_eur) from {fact}) - "
-                       "(select sum(ca_net) from workspace.default.mart_rentabilite))")
+                       "(select sum(ca_net) from workspace.gold_std.mart_rentabilite))")
         if gap is None or gap > 0.01:
             failures.append(f"sales mart does not match the facts (gap {gap})")
     return failures, unvalued
@@ -97,7 +97,7 @@ def main():
                     cur.execute(
                         f"insert into workspace.certified.{table} by name "
                         f"select '{publication}' as publication_id, * "
-                        f"from workspace.default.{table}")
+                        f"from workspace.gold_std.{table}")
                     cur.execute(
                         f"create or replace view workspace.certified.v_{table} as "
                         f"select * from workspace.certified.{table} where publication_id = "

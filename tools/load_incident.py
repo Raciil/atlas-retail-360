@@ -21,10 +21,10 @@ FORMATS = {
 }
 TOTALS = """select event_type, status, count(*) as nb_rows,
     round(sum(ca_eur), 2) as sales, round(sum(cost_eur), 2) as cost
-    from workspace.default.fct_std_ventes_retours group by all order by 1, 2"""
+    from workspace.gold_std.fct_std_ventes_retours group by all order by 1, 2"""
 PROOFS = {
     "I08": [
-        """select event_key, ca_eur, status from workspace.default.fct_std_ventes_retours
+        """select event_key, ca_eur, status from workspace.gold_std.fct_std_ventes_retours
            where event_key = 'S|O022534|L2'""",
         """select source_version, op, unit_price_ht from workspace.bronze_std.order_lines
            where order_id = 'O022534' and line_id = 'L2'
@@ -32,20 +32,20 @@ PROOFS = {
     ],
     "I05": [
         """select count(*) as nb_rows, round(sum(ca_eur), 2) as sales,
-           round(sum(cost_eur), 2) as cost from workspace.default.fct_std_ventes_retours
+           round(sum(cost_eur), 2) as cost from workspace.gold_std.fct_std_ventes_retours
            where product_id = 'P0635' and status = 'VALORISE'""",
         """select effective_from, effective_to, unit_cost, has_overlap
-           from workspace.default.silver_std_product_versions
+           from workspace.silver_std.silver_std_product_versions
            where product_id = 'P0635' order by effective_from""",
     ],
     "I06": [
         """select return_id, qty_event, ca_eur, status, reason
-           from workspace.default.fct_std_ventes_retours
+           from workspace.gold_std.fct_std_ventes_retours
            where order_id = 'O015026' and event_type = 'RETOUR' order by return_id""",
     ],
     "I09": [
         """select order_id, currency, net_sale, net_sale_eur, status, reason
-           from workspace.default.int_std_sales_lines
+           from workspace.intermediate_std.int_std_sales_lines
            where order_id like 'O93%' order by order_id""",
     ],
 }
