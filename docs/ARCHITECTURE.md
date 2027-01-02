@@ -84,6 +84,18 @@ Construction ciblée : `dbt run --selector recette`, `standard` ou `publication`
 | Table | le reste de Silver, Gold | relue souvent par les tests et les tableaux de bord |
 | Vue | recette T01 à T16 | quelques lignes, toujours à jour |
 
+## Ce que dit la mesure de performance
+
+Médiane de 3 exécutions sur STANDARD, 1 thread, warehouse démarré (`proofs/performance.csv`) :
+
+| Modèle | Reconstruction | Incrémental |
+|---|---|---|
+| Lignes de commande (63 000 lignes) | 2,78 s | 3,76 s |
+| Retours (4 300 lignes) | 2,43 s | 3,17 s |
+| Mouvements de stock (65 000 lignes) | 2,74 s | 3,30 s |
+
+À ce volume, l'incrémental est plus lent : comparer les versions et fusionner coûte plus que tout recalculer. Nous le gardons pour son comportement, qui refuse une version plus ancienne, et non pour sa vitesse. Un gain sur de plus gros volumes est probable, mais n'a pas été mesuré.
+
 ## Limites connues
 
 - Les règles MICRO et STANDARD sont en double (voir ci-dessus).

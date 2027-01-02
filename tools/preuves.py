@@ -4,6 +4,7 @@ Usage, from the repo folder:
     python tools/preuves.py snapshot      three observed CRM states, two changes
     python tools/preuves.py trace         raw lines with row number, hash and payload
     python tools/preuves.py convergence   incremental, replay and full rebuild give the same data
+        --before 2027-01-02T16:20:27Z     read the incremental state at that time (Delta history)
     python tools/preuves.py conservation  what happened to every raw row, per file
 
 Every command can be run again: nothing is loaded twice.
@@ -12,6 +13,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -110,8 +112,12 @@ def trace(cur, upload):
          ["source_name", "file_name", "rows", "distinct_hashes"])
 
 
-def fingerprints(cur):
-    """{table: (rows, control sum, content hash)}, without execution metadata."""
+def fingerprints(cur, before=None):
+    """{table: (rows, control sum, content hash)}, without execution metadata.
+
+    before: read the tables as they were at that time, with Delta time travel.
+    """
+    at = f" timestamp as of '{before}'" if before else ""
     result = {}
     for table in CRITICAL:
         cur.execute(f"select * from {table} limit 0")
@@ -119,13 +125,14 @@ def fingerprints(cur):
         short = table.split(".")[-1]
         cur.execute(f"select count(*), cast(sum({SUMS[short]}) as string), "
                     f"cast(sum(cast(xxhash64(to_json(struct({columns}))) as decimal(38, 0))) "
-                    f"as string) from {table}")
+                    f"as string) from {table}{at}")
         result[short] = tuple(cur.fetchone())
     return result
 
 
-def convergence(cur, _upload):
-    states = [("incremental_par_lots", fingerprints(cur))]
+def convergence(cur, _upload, before=None):
+    dbt("seed")
+    states = [("incremental_par_lots", fingerprints(cur, before))]
 
     # Replay every correction a second time, highest version first: duplicates and disorder.
     cur.execute(f"select count(*) from {BRONZE}.order_lines where file_name like 'REPLAY/%'")
@@ -172,7 +179,10 @@ COMMANDS = {f.__name__: f for f in (snapshot, trace, convergence, conservation)}
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("evidence", choices=sorted(COMMANDS))
-    name = parser.parse_args().evidence
+    parser.add_argument("--before", help="for convergence, for example 2027-01-02T16:20:27Z")
+    args = parser.parse_args()
+    if args.before and not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", args.before):
+        sys.exit("--before must look like 2027-01-02T16:20:27Z")
 
     import yaml
     from databricks import sql
@@ -190,7 +200,9 @@ def main():
     with sql.connect(server_hostname=profile["host"], http_path=profile["http_path"],
                      access_token=profile["token"]) as connection:
         with connection.cursor() as cur:
-            return COMMANDS[name](cur, upload)
+            if args.evidence == "convergence":
+                return convergence(cur, upload, args.before)
+            return COMMANDS[args.evidence](cur, upload)
 
 
 if __name__ == "__main__":
