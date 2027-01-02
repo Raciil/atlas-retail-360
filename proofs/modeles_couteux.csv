@@ -1,0 +1,6 @@
+model,seconds
+std_rejets,5.9
+int_std_sales_lines,5.5
+fct_std_stock_journalier,3.7
+silver_std_calendar,3.0
+dim_date,2.9
