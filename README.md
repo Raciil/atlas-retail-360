@@ -69,6 +69,21 @@ Sur un compte neuf, le premier `run_pipeline.py` s'arrête sur `oracle_snapshot_
 - **Power BI :** suivre `power-bi/GUIDE_POWER_BI.md`.
 - **dbt Charts :** `DBT_PROFILES_DIR=. dct serve`, ou `dct render charts/direction.yml --format pdf -o proofs/direction.pdf`.
 
+### Version à évaluer
+
+| Livrable | Fichiers de référence |
+|---|---|
+| Rapport Power BI, quatre pages | `power-bi/atlas_retail.pbix` et `power-bi/atlas_retail.pdf` |
+| Boards dbt Charts | `charts/direction.yml`, `charts/qualite.yml`, rendus dans `proofs/*.pdf` |
+| Concordance des cinq KPI | `proofs/concordance_kpi.csv` |
+| Installation et exploitation | ce README et `docs/` |
+
+Les montants couvrent septembre 2024 à août 2026 : CA net de 10 493 656,23 EUR.
+Septembre 2026, incomplet, ajoute 694,56 EUR de ventes et n'entre pas dans ces chiffres.
+
+`powerbi/`, `renders/`, `SETUP.md` et `PROJECT_GUIDE.md` sont des travaux intermédiaires de l'équipe, conservés pour l'historique.
+Leurs chiffres et leurs nombres de modèles ou de tests peuvent différer de la version finale.
+
 ## Organisation du dépôt
 
 | Dossier | Rôle |
