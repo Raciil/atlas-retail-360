@@ -1,0 +1,58 @@
+title: "Atlas Retail - Synthèse direction"
+source: atlas
+
+queries:
+  kpis:
+    sql: |
+      SELECT
+        (SELECT ROUND(SUM(ca_eur), 2) FROM workspace.certified.v_fct_std_ventes_retours) AS ca_net_eur,
+        (SELECT ROUND(SUM(ca_eur) - SUM(cost_eur), 2) FROM workspace.certified.v_fct_std_ventes_retours) AS marge_eur,
+        (SELECT ROUND(SUM(budget_ca_eur), 2) FROM workspace.certified.v_fct_std_budget_vs_reel) AS budget_eur,
+        (SELECT ROUND(-SUM(ca_eur), 2) FROM workspace.certified.v_fct_std_ventes_retours WHERE event_type = 'RETOUR') AS retours_eur,
+        (SELECT SUM(stock_fin_jour) FROM workspace.certified.v_fct_std_stock_journalier WHERE stock_date = DATE'2026-08-31') AS stock_31_08_2026
+  mensuel:
+    sql: |
+      SELECT CAST(date_trunc('MONTH', event_date) AS DATE) AS mois,
+             SUM(ca_eur) AS ca_net,
+             SUM(ca_eur) - SUM(cost_eur) AS marge
+      FROM workspace.certified.v_fct_std_ventes_retours
+      GROUP BY 1
+      ORDER BY 1
+  budget_pays:
+    sql: |
+      SELECT country AS pays,
+             SUM(ca_net) / NULLIF(SUM(budget_ca_eur), 0) AS atteinte
+      FROM workspace.certified.v_fct_std_budget_vs_reel
+      GROUP BY 1
+      ORDER BY 1
+
+charts:
+  table_kpis:
+    type: table
+    query: kpis
+    title: "KPI de référence"
+  ca_mensuel:
+    type: line
+    query: mensuel
+    x: mois
+    y: ca_net
+    title: "CA net par mois (EUR)"
+  marge_mensuelle:
+    type: bar
+    query: mensuel
+    x: mois
+    y: marge
+    title: "Marge brute par mois (EUR)"
+  atteinte_pays:
+    type: bar
+    query: budget_pays
+    x: pays
+    y: atteinte
+    title: "Atteinte du budget par pays"
+
+rows:
+  - table_kpis
+  - cols:
+      - ca_mensuel
+      - marge_mensuelle
+  - atteinte_pays

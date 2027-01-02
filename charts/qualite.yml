@@ -1,0 +1,58 @@
+title: "Atlas Retail - Qualité et certification"
+source: atlas
+
+queries:
+  version_certifiee:
+    sql: |
+      SELECT publication_id, certified_at, status, unvalued_sales, git_commit
+      FROM workspace.certified.register
+      WHERE status LIKE 'CERTIFIED%'
+      ORDER BY certified_at DESC
+      LIMIT 1
+  publications:
+    sql: |
+      SELECT status, COUNT(*) AS nb
+      FROM workspace.certified.register
+      GROUP BY 1
+      ORDER BY 1
+  rejets_motif:
+    sql: |
+      SELECT reason AS motif, COUNT(*) AS nb
+      FROM workspace.silver_std.std_rejets
+      GROUP BY 1
+      ORDER BY 2 DESC
+  rejets_ouverts:
+    sql: |
+      SELECT source_name, entity_key, reason, resolution_status
+      FROM workspace.silver_std.std_rejets
+      WHERE resolution_status = 'OUVERT'
+      ORDER BY entity_key
+
+charts:
+  table_version:
+    type: table
+    query: version_certifiee
+    title: "Dernière version certifiée"
+  statut_publications:
+    type: bar
+    query: publications
+    x: status
+    y: nb
+    title: "Publications par statut"
+  bar_rejets:
+    type: bar
+    query: rejets_motif
+    x: motif
+    y: nb
+    title: "Rejets par motif"
+  table_rejets:
+    type: table
+    query: rejets_ouverts
+    title: "Rejets ouverts"
+
+rows:
+  - table_version
+  - cols:
+      - statut_publications
+      - bar_rejets
+  - table_rejets

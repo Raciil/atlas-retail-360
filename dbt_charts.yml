@@ -1,0 +1,5 @@
+sources:
+  atlas:
+    type: dbt_profile
+    profile: atlas
+    target: dev
