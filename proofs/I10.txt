@@ -1,0 +1,4 @@
+copied fct_std_ventes_retours
+copied fct_std_budget_vs_reel
+copied fct_std_marketing
+Simulated crash: nothing was certified.
