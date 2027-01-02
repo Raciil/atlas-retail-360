@@ -76,6 +76,7 @@ Sur un compte neuf, le premier `run_pipeline.py` s'arrête sur `oracle_snapshot_
 | Rapport Power BI, quatre pages | `power-bi/atlas_retail.pbix` et `power-bi/atlas_retail.pdf` |
 | Boards dbt Charts | `charts/direction.yml`, `charts/qualite.yml`, rendus dans `proofs/*.pdf` |
 | Concordance des cinq KPI | `proofs/concordance_kpi.csv` |
+| Documentation et lineage dbt, résultats, manifestes | `proofs/dbt/` et `proofs/manifests/`, créés par `python tools/dossier.py` |
 | Installation et exploitation | ce README et `docs/` |
 
 Les montants couvrent septembre 2024 à août 2026 : CA net de 10 493 656,23 EUR.
