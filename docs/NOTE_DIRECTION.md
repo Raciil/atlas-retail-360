@@ -34,16 +34,22 @@ Exercice 1 : septembre 2024 à août 2025. Exercice 2 : septembre 2025 à août 
 - Un produit est en rupture **9,7 %** du temps dans les magasins ouverts. Les plus touchés : Tunis Marsa (13,7 %) et Lille (13,0 %), les deux magasins ouverts pendant la période.
 - Au 31 août 2026, 172 couples produit-magasin sont en rupture, sur les 11 magasins encore ouverts.
 
-## Ce que nous recommandons
+## Trois décisions proposées
 
-1. **Une seule définition du CA :** net de retours, comparable, lu dans la publication certifiée.
-2. **Revoir les remises et les prix** en Alimentaire et en Beauté.
-3. **Réapprovisionner en priorité** Tunis Marsa et Lille.
-4. **Suivre la Tunisie en dinars et en euros**, pour séparer activité et change.
+| | Décision | Preuve | Risque | Premier pas |
+|---|---|---|---|---|
+| 1 | **Adopter une seule définition du CA** : net de retours, comparable, lu dans la publication certifiée | +18 % annoncés, -5,1 % mesurés | Les équipes gardent leurs fichiers Excel | Le directeur financier valide la définition |
+| 2 | **Revoir prix et remises en Alimentaire et en Beauté** | Taux de marge : -5,5 et -4,2 points | Perdre des volumes si les prix montent | Test sur deux magasins pendant 4 semaines |
+| 3 | **Réapprovisionner d'abord Tunis Marsa et Lille** | Ruptures : 13,7 % et 13,0 % du temps, contre 9,7 % en moyenne | Surstock sur les produits lents | Lister les produits en rupture au 31 août |
+
+**Plan d'action proposé :** décision 1 sous 2 semaines, décision 3 sous 1 mois, décision 2 après le test. Responsables à nommer par le comité.
+
+## Ce que nous ne recommandons pas encore
+
+**Augmenter ou couper le budget marketing.** Pour 1 EUR dépensé, 0,57 EUR de revenu est attribué dans les mêmes mois et pays. Mais 94 % du revenu attribué tombe hors des périodes de campagne : le suivi des codes campagne doit être vérifié d'abord. Cette mesure décrit une attribution, pas un effet.
 
 ## À savoir avant de décider
 
-- **Le budget semble mal calibré.** Le CA atteint 159 % du budget : ce n'est pas une surperformance crédible quand les ventes reculent. Il faut revoir le budget avant d'en tirer une conclusion.
-- **Les campagnes ne se remboursent pas pendant leur période.** Pour 1 EUR dépensé, 0,57 EUR de revenu leur est attribué dans les mêmes mois et pays. 94 % du revenu attribué tombe hors de ces périodes : le suivi des codes campagne est à vérifier avant toute décision de budget. Cette mesure décrit une attribution, pas un effet causal.
-- **3 ventes de septembre 2026** n'ont pas de taux de change. Elles sont hors période et ne changent pas ces chiffres.
-- L'origine des +18 % n'est pas connue. À demander au directeur commercial : avant ou après retours ? nouveaux magasins inclus ?
+- **Le budget semble mal calibré.** Le CA atteint 159 % du budget alors que les ventes reculent. À revoir avant d'en tirer une conclusion.
+- **3 ventes de septembre 2026** n'ont pas de taux de change. Elles sont hors période.
+- **L'origine des +18 % n'est pas connue.** À demander au directeur commercial : avant ou après retours ? nouveaux magasins inclus ?

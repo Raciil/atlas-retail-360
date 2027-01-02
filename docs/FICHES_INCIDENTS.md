@@ -1,7 +1,7 @@
 # Fiches d'incidents I01 à I12
 
 Résultats issus des exécutions Databricks de l'équipe (`proofs/` et `PROJECT_GUIDE.md`).
-Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
+Chaque preuve est produite par un script et archivée dans `proofs/`.
 
 ## I01 - Rejeu
 
@@ -12,7 +12,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | `INSERT INTO` ajoute les lignes une seconde fois dans Bronze. |
 | **Correction** | Silver garde une ligne par clé métier (`row_number` sur la version) et le `merge` incrémental ignore une version déjà connue. |
 | **Impact** | +3 lignes de vente au lieu de +6. |
-| **Preuve** | Captures à copier dans `proofs/I01/`. |
+| **Preuve** | `proofs/I01.txt` |
 | **Prévention** | Test `std_incremental_egale_reconstruction`. |
 
 ## I02 - Versions dans le désordre
@@ -24,7 +24,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | La version 3 est reçue après la 4 pour la ligne `O024193 / L2`. |
 | **Correction** | Le modèle incrémental refuse une version inférieure ou égale à celle déjà stockée. |
 | **Impact** | Version 4 conservée (prix 389,82) ; les versions 1 à 4 restent dans Bronze. |
-| **Preuve** | Captures à copier dans `proofs/I02/`. |
+| **Preuve** | `proofs/I02.txt` |
 | **Prévention** | Test `std_incremental_egale_reconstruction`, cas T07. |
 
 ## I03 - Correction ancienne
@@ -36,7 +36,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | Le nouveau prix change un mois déjà clôturé. |
 | **Correction** | V1 reste figée dans `closure.lines` ; V2 est ajoutée à côté. |
 | **Impact** | CA net de janvier : V1 481 820,88 EUR, V2 481 824,13 EUR, soit +3,25 EUR. |
-| **Preuve** | Captures à copier dans `proofs/I03/`. |
+| **Preuve** | `proofs/I03.txt` |
 | **Prévention** | Cas T16. Ne jamais modifier une ligne de `closure.lines`. |
 
 ## I04 - Référentiel tardif
@@ -48,7 +48,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | Aucune version de produit valable à la date de facture. |
 | **Correction** | Rejet `VERSION_PRODUIT_INVALIDE`, puis résolution automatique quand le produit arrive. |
 | **Impact** | 2 rejets passés de `OUVERT` à `RESOLU`, aucune vente perdue. |
-| **Preuve** | Captures à copier dans `proofs/I04/`. |
+| **Preuve** | `proofs/I04.txt` |
 | **Prévention** | Table `std_rejets`, avec statut. |
 
 ## I05 - Coût rétroactif
@@ -108,7 +108,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | 3 ventes `TAUX_MANQUANT`, dont une facturée en EUR avec un coût en CHF. |
 | **Correction** | Montant source conservé, publication bloquée sauf accord explicite (`--partial`). |
 | **Impact** | 3 ventes non valorisées, statut `BLOCKED` puis `CERTIFIED_PARTIAL`. |
-| **Preuve** | `proofs/I09.txt` et captures à copier dans `proofs/I09/`. |
+| **Preuve** | `proofs/I09.txt` |
 | **Prévention** | Le nombre de ventes non valorisées est affiché dans les tableaux de bord. |
 
 ## I10 - Panne partielle
@@ -120,7 +120,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | 3 tables copiées sur 12 avant l'arrêt. |
 | **Correction** | Les vues `v_*` ne lisent que la dernière publication inscrite au registre, et l'inscription est faite en dernier. |
 | **Impact** | La publication interrompue est invisible. Reprise : relancer la commande. |
-| **Preuve** | Captures à copier dans `proofs/I10/`. |
+| **Preuve** | `proofs/I10.txt` |
 | **Prévention** | `run_pipeline.py` s'arrête à la première erreur. |
 
 ## I11 - Fusion client
@@ -132,7 +132,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | La correspondance arrive tard (`customer_merge_map`). |
 | **Correction** | Colonne `canonical_customer_id`, identifiant source conservé. |
 | **Impact** | 5 176 acheteurs, puis 5 175. CA inchangé. |
-| **Preuve** | Captures à copier dans `proofs/I11/`. |
+| **Preuve** | `proofs/I11.txt` |
 | **Prévention** | Test `std_fusion_client_coherente`. |
 
 ## I12 - Mesure cassée
@@ -144,7 +144,7 @@ Les captures citées sont hors du dépôt : copiez-les dans le dossier indiqué.
 | **Diagnostic** | `panier_moyen` devient `panier_moyen_v2`. |
 | **Correction** | Contrat de colonnes dans `publish.py` : publication `BLOCKED`, l'ancienne version reste en ligne. |
 | **Impact** | Aucun chiffre faux affiché. |
-| **Preuve** | Captures à copier dans `proofs/I12/`, puis preuve côté consommateur (ci-dessous). |
+| **Preuve** | `proofs/I12.txt` (blocage puis reprise), et preuve côté consommateur ci-dessous |
 | **Prévention** | Contrat de colonnes et `dct render`. |
 
 ## I12 : preuve côté dbt Charts

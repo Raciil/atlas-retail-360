@@ -48,18 +48,26 @@ python -m oracles.invariants --dir data/raw/standard/clean
 
 ## Construire, tester et publier sur Databricks
 
-Copier `profiles.yml.example` en `profiles.yml` (jamais dans Git), charger Bronze avec `ingestion/*.sql`, puis :
+Il faut un compte Databricks et Python 3.12. Copier `profiles.yml.example` en `profiles.yml` (jamais dans Git), y mettre `host`, `http_path` et `token`, puis :
 
 ```bash
-python tools/run_pipeline.py --partial   # dbt run, snapshot, test, puis publication certifiée
-python tools/ci_local.py                 # contrôles avant chaque push, sans Databricks
+dbt debug --project-dir atlas --profiles-dir .   # vérifier la connexion
+python -m generator.run_all                      # générer MICRO, STANDARD et les incidents
+python tools/setup_databricks.py                 # compte neuf : envoyer les fichiers, créer Bronze
+python tools/run_pipeline.py --no-publish        # seed, modèles, snapshot, tests
+python tools/preuves.py snapshot                 # états du CRM attendus par les tests
+python tools/load_incident.py I01 I02            # incidents : ordre complet en tête du script
+python tools/close_month.py 2026-01              # clôture V1
+python tools/run_pipeline.py --partial           # publication certifiée
+python tools/ci_local.py                         # contrôles avant chaque push, sans Databricks
 ```
+
+Sur un compte neuf, le premier `run_pipeline.py` s'arrête sur `oracle_snapshot_crm` : la commande suivante crée les états attendus.
 
 ## Tableaux de bord
 
 - **Power BI :** suivre `power-bi/GUIDE_POWER_BI.md`.
-- **dbt Charts :** `pip install "dbt-charts[databricks]==1.0.0"`, puis `dct serve` avec la variable
-  d'environnement `DBT_PROFILES_DIR` égale à `.`.
+- **dbt Charts :** `DBT_PROFILES_DIR=. dct serve`, ou `dct render charts/direction.yml --format pdf -o proofs/direction.pdf`.
 
 ## Organisation du dépôt
 

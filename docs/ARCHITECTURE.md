@@ -31,30 +31,62 @@ erDiagram
   dim_campagne ||--o{ fct_marketing : campaign_id
 ```
 
-## Décision 1 : Bronze garde tout en texte
+## Grain des faits
 
-- **Contexte :** les sources contiennent des erreurs, comme le prix `12,5O`.
-- **Choix :** aucune conversion dans Bronze. Silver convertit avec `try_cast` et explique chaque rejet.
-- **Autre option :** typer au chargement. Plus simple, mais la valeur d'origine serait perdue.
-- **Conséquence :** toute la conversion est dans dbt, donc visible et testée.
+| Fait | Une ligne représente | Clé | Date de référence | Additivité |
+|---|---|---|---|---|
+| `fct_std_ventes_retours` | une ligne facturée, ou un retour | `event_key` | facture ou retour, date locale | additif |
+| `fct_std_stock_journalier` | un produit, un magasin, un jour | `product_id`, `store_id`, `stock_date` | fin de journée | **semi-additif** : jamais additionné dans le temps |
+| `fct_std_budget_vs_reel` | un mois, un pays, un canal, une famille | ces 4 colonnes | mois | additif, à ce grain seulement |
+| `fct_std_marketing` | un mois, une campagne, un pays | ces 3 colonnes | mois | additif ; le ROAS ne l'est pas |
 
-## Décision 2 : publier par registre et vues certifiées
+## Décision 1 : séparer l'ingestion et dbt
 
-- **Contexte :** une panne au milieu d'une copie mélangerait deux publications (I10).
-- **Choix :** chaque publication est copiée avec son identifiant. Les vues `v_*` ne montrent que la dernière inscrite au registre, et l'inscription se fait en dernier.
+- **Contexte :** les fichiers arrivent par lots, parfois cassés ou rejoués.
+- **Choix :** Python et le SQL d'ingestion copient les fichiers dans Bronze, en texte, sans correction. dbt commence après.
+- **Autre option :** typer et corriger au chargement. Plus court, mais la valeur d'origine, comme `12,5O`, serait perdue.
+- **Conséquence :** toutes les règles sont dans dbt, donc visibles et testées. Il y a deux outils à lancer.
+- **Vérification :** `python tools/preuves.py trace` (chaque ligne brute, avec numéro et empreinte) et `conservation` (un seul devenir par ligne).
+
+## Décision 2 : historiser par validité métier, et garder un snapshot à part
+
+- **Contexte :** les coûts et les segments changent, parfois avec effet rétroactif (I05).
+- **Choix :** les dimensions historiques utilisent les dates métier des sources, en intervalles `[début, fin[`. Le snapshot du CRM garde seulement les états observés.
+- **Autre option :** tout faire avec des snapshots. Un changement rétroactif serait daté du jour où on l'a vu, donc faux.
+- **Conséquence :** une correction d'historique recalcule les ventes concernées. Deux lectures existent : segment de l'époque, segment actuel.
+- **Vérification :** T09, T12, T14, `test_no_period_overlap`, `oracle_snapshot_crm`.
+
+## Décision 3 : publier par registre et vues certifiées
+
+- **Contexte :** une panne au milieu d'une copie mélangerait deux versions (I10).
+- **Choix :** chaque publication est copiée avec son identifiant. Les vues `v_*` ne montrent que la dernière inscrite au registre, et l'inscription se fait en dernier. Une clôture n'est jamais modifiée : une correction crée V2.
 - **Autre option :** remplacer les tables sur place. Moins de stockage, mais des états intermédiaires visibles.
 - **Conséquence :** l'espace utilisé augmente à chaque publication. Il faudra purger les anciennes.
+- **Vérification :** `proofs/I10.txt`, `proofs/I12.txt`, `proofs/I03.txt`.
 
-## Décision 3 : clôture figée, correction en V2
+## Pourquoi 66 modèles et non 30
 
-- **Contexte :** une facture de janvier est corrigée en septembre (I03).
-- **Choix :** V1 n'est jamais modifiée. V2 est calculée à part et l'écart est expliqué.
-- **Autre option :** recalculer janvier. Le chiffre annoncé à la direction changerait sans trace.
-- **Conséquence :** deux chiffres existent pour un même mois. Il faut toujours citer la version.
+Le sujet vise 18 à 30 modèles. Le projet en compte 66 :
+
+- **35** forment la chaîne STANDARD, celle qui alimente les tableaux de bord ;
+- **16** sont la recette T01 à T16, un par cas ;
+- **15** sont la copie MICRO des mêmes règles, qui permet de tester la recette.
+
+C'est notre principale dette technique : une règle modifiée doit l'être deux fois. La solution serait un seul jeu de modèles avec une variable pour choisir la source. Nous l'avons reportée, car elle oblige à revalider toute la chaîne.
+
+Construction ciblée : `dbt run --selector recette`, `standard` ou `publication`.
+
+## Matérialisations
+
+| Type | Où | Pourquoi |
+|---|---|---|
+| Incrémental | lignes, retours, mouvements, rejets | volumes les plus élevés, arrivées par lots |
+| Table | le reste de Silver, Gold | relue souvent par les tests et les tableaux de bord |
+| Vue | recette T01 à T16 | quelques lignes, toujours à jour |
 
 ## Limites connues
 
-- MICRO et STANDARD utilisent deux copies des mêmes règles. Une règle modifiée doit l'être deux fois.
-- Bronze n'a pas encore `row_number`, `record_hash` ni le contenu d'origine de la ligne.
-- Le chargement de Bronze se fait dans le SQL Editor, hors de `run_pipeline.py`.
-- Un seul compte par membre : les rôles de lecture ne sont pas testés avec un second utilisateur.
+- Les règles MICRO et STANDARD sont en double (voir ci-dessus).
+- `raw_records` garde les lignes brutes, mais les tables Bronze d'origine n'ont pas ces colonnes.
+- Le premier chargement de Bronze est hors de `run_pipeline.py` : il passe par `setup_databricks.py`.
+- Un seul compte par membre : les rôles ne sont pas testés avec un second utilisateur.

@@ -6,11 +6,11 @@ Ce plan indique où trouver la matière. Le texte doit être écrit par l'équip
 |---|---|---|
 | 1. Contexte et question | 2 | `PROJECT_GUIDE.md` section 1 |
 | 2. Architecture et décisions | 3 | `ARCHITECTURE.md` |
-| 3. Générateur, anomalies, oracles | 3 | `generator/`, `oracles/`, 134 tests |
+| 3. Générateur, anomalies, oracles | 3 | `generator/`, `oracles/`, 140 tests pytest |
 | 4. Silver et règles CDC | 3 | `silver_std_order_lines.sql`, T07, T15, I01, I02 |
 | 5. Règles de vente, retour, coût | 3 | `int_std_sales_lines.sql`, `int_std_returns.sql`, T01 à T04 |
 | 6. Gold et KPI | 3 | `CATALOGUE_KPI.md`, `DICTIONNAIRE.md` |
-| 7. Qualité et recette | 3 | 42 tests dbt, `std_rejets`, T01 à T16 |
+| 7. Qualité et recette | 3 | 44 tests dbt, `std_rejets`, T01 à T16 |
 | 8. Incidents | 3 | `FICHES_INCIDENTS.md` : 3 en détail, 9 en tableau |
 | 9. Publication et exploitation | 2 | `publish.py`, `RUNBOOK.md` |
 | 10. Tableaux de bord et analyse | 3 | `charts/`, Power BI, `NOTE_DIRECTION.md` |
