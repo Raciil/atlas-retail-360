@@ -44,6 +44,6 @@ Exercice 1 : septembre 2024 à août 2025. Exercice 2 : septembre 2025 à août 
 ## À savoir avant de décider
 
 - **Le budget semble mal calibré.** Le CA atteint 159 % du budget : ce n'est pas une surperformance crédible quand les ventes reculent. Il faut revoir le budget avant d'en tirer une conclusion.
-- **Le ROAS (10,0) mesure un revenu attribué, pas un gain.** Il ne prouve pas que les ventes viennent des campagnes.
+- **Les campagnes ne se remboursent pas pendant leur période.** Pour 1 EUR dépensé, 0,57 EUR de revenu leur est attribué dans les mêmes mois et pays. 94 % du revenu attribué tombe hors de ces périodes : le suivi des codes campagne est à vérifier avant toute décision de budget. Cette mesure décrit une attribution, pas un effet causal.
 - **3 ventes de septembre 2026** n'ont pas de taux de change. Elles sont hors période et ne changent pas ces chiffres.
 - L'origine des +18 % n'est pas connue. À demander au directeur commercial : avant ou après retours ? nouveaux magasins inclus ?

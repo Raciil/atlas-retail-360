@@ -14,7 +14,7 @@ Les colonnes « Valeur » correspondent aux données seed 42, avec les incidents
 | Taux de retour | Quantité retournée / quantité facturée, par mois de vente, arrêté au 31/08/2026 | `v_mart_taux_retour` | mois de vente, famille | 5,51 % |
 | Taux de rupture | Jours à stock nul ou négatif / jours où le magasin est ouvert | `v_fct_std_stock_journalier` | produit, magasin, jour | 9,7 % |
 | Couverture de stock | Stock / sortie moyenne sur 28 jours | `v_mart_couverture_stock` | produit, magasin, fin de mois | |
-| ROAS | Revenu attribué / dépense | `v_fct_std_marketing` | mois, campagne, pays | 10,0 |
+| ROAS | Revenu attribué / dépense, sur les seuls mois et pays où la campagne a une dépense. Vide si la dépense est nulle ou absente | `v_fct_std_marketing` | mois, campagne, pays | 0,57 |
 | Clients récurrents | Clients du mois ayant déjà acheté avant ce mois | `v_mart_clients_recurrents` | mois | |
 
 ## Erreurs à éviter
@@ -23,3 +23,4 @@ Les colonnes « Valeur » correspondent aux données seed 42, avec les incidents
 - **Joindre le budget aux ventes, puis l'additionner.** Il serait compté plusieurs fois (cas T08).
 - **Additionner un stock dans le temps.** On prend le dernier jour.
 - **Lire le taux de retour du dernier mois.** Ses retours ne sont pas encore tous arrivés.
+- **Diviser tout le revenu attribué par la dépense.** 94 % de ce revenu tombe dans un mois ou un pays sans dépense : le ROAS passerait de 0,57 à 10,0.

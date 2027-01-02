@@ -92,7 +92,15 @@ CALCULATE ( SUM ( fct_stock[stock_fin_jour] ), LASTDATE ( fct_stock[stock_date] 
 // ---------- Marketing et qualité ----------
 Depense marketing = SUM ( fct_marketing[depense_eur] )
 
-ROAS = DIVIDE ( SUM ( fct_marketing[revenu_attribue] ), [Depense marketing] )
+// Revenu des seuls mois et pays où la campagne a une dépense. Ailleurs, le coût est absent.
+ROAS =
+DIVIDE (
+    CALCULATE (
+        SUM ( fct_marketing[revenu_attribue] ),
+        NOT ISBLANK ( fct_marketing[depense_eur] )
+    ),
+    [Depense marketing]
+)
 
 Ventes non valorisees =
 CALCULATE ( COUNTROWS ( fct_ventes ), fct_ventes[status] = "NON_VALORISE" ) + 0
@@ -124,4 +132,5 @@ CA V1 = CALCULATE ( SUM ( cloture_detail[ca_net] ), cloture_detail[version] = "V
 
 CA V2 = CALCULATE ( SUM ( cloture_detail[ca_net] ), cloture_detail[version] = "V2" )
 
-Ecart V2 - V1 = IF ( NOT ISBLANK ( [CA V2] ), [CA V2] - [CA V1] )
+Ecart V2 - V1 =
+IF ( NOT ISBLANK ( [CA V2] ), ROUND ( [CA V2], 2 ) - ROUND ( [CA V1], 2 ) )
