@@ -123,9 +123,16 @@ def fingerprints(cur, before=None):
         cur.execute(f"select * from {table} limit 0")
         columns = ", ".join(sorted(d[0] for d in cur.description if d[0] not in TECHNICAL))
         short = table.split(".")[-1]
-        cur.execute(f"select count(*), cast(sum({SUMS[short]}) as string), "
-                    f"cast(sum(cast(xxhash64(to_json(struct({columns}))) as decimal(38, 0))) "
-                    f"as string) from {table}{at}")
+        query = (f"select count(*), cast(sum({SUMS[short]}) as string), "
+                 f"cast(sum(cast(xxhash64(to_json(struct({columns}))) as decimal(38, 0))) "
+                 f"as string) from {table}")
+        try:
+            cur.execute(query + at)
+        except Exception as error:
+            # Table unchanged since that time: its current state is the state we want.
+            if "DELTA_TIMESTAMP_GREATER_THAN_COMMIT" not in str(error):
+                raise
+            cur.execute(query)
         result[short] = tuple(cur.fetchone())
     return result
 
