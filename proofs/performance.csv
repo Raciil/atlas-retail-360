@@ -1,0 +1,7 @@
+model,mode,runs,median_seconds
+silver_std_order_lines,full_refresh,3,2.78
+silver_std_returns,full_refresh,3,2.43
+silver_std_stock_movements,full_refresh,3,2.74
+silver_std_order_lines,incremental,3,3.76
+silver_std_returns,incremental,3,3.17
+silver_std_stock_movements,incremental,3,3.3
