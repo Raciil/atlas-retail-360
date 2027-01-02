@@ -1,0 +1,20 @@
+P20270102161844: BLOCKED columns changed in mart_panier_moyen: [panier_moyen, panier_moyen_v2]
+copied fct_std_ventes_retours
+copied fct_std_budget_vs_reel
+copied fct_std_marketing
+copied fct_std_stock_journalier
+copied dim_magasin
+copied dim_date
+copied dim_produit
+copied dim_client
+copied dim_canal
+copied dim_campagne
+copied mart_rentabilite
+copied mart_panier_moyen
+copied mart_croissance
+copied mart_couverture_stock
+copied mart_clients_recurrents
+copied mart_taux_retour
+copied mart_qualite
+copied std_rejets
+P20270102162027: CERTIFIED_PARTIAL 
