@@ -24,9 +24,9 @@ def args(**changes):
 
 def test_publish_is_last_and_optional():
     assert [n for n, _ in pipeline.build_steps("dbt", args())] == [
-        "run", "snapshot", "test", "publish"]
+        "seed", "run", "snapshot", "test", "publish"]
     assert [n for n, _ in pipeline.build_steps("dbt", args(no_publish=True))] == [
-        "run", "snapshot", "test"]
+        "seed", "run", "snapshot", "test"]
     assert pipeline.build_steps("dbt", args(partial=True))[-1][1][-1] == "--partial"
 
 

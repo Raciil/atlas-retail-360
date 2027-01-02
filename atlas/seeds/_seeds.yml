@@ -1,0 +1,19 @@
+version: 2
+
+seeds:
+  - name: seed_calendar
+    description: Calendrier de référence, une ligne par date. Petit référentiel, donc versionné dans Git.
+    config:
+      column_types:
+        calendar_date: string
+        month: string
+        quarter: string
+        year: string
+        comparable_day: string
+        year_month: string
+        day_of_week: string
+        is_weekend: string
+    columns:
+      - name: calendar_date
+        description: Date du calendrier
+        data_tests: [unique, not_null]

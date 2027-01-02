@@ -1,5 +1,11 @@
 -- Quarantine table: sales lines, returns and conflicting duplicates, with the reason.
-{{ config(materialized='incremental', unique_key='reject_id', incremental_strategy='merge') }}
+-- full_refresh=false : une reconstruction ne doit pas effacer l'historique des rejets résolus.
+{{ config(
+    materialized='incremental',
+    unique_key='reject_id',
+    incremental_strategy='merge',
+    full_refresh=false
+) }}
 
 with lines as (
     select l.*, to_json(struct(l.*)) as payload

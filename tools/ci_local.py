@@ -2,6 +2,7 @@
 
 Usage, from the repo folder:  python tools/ci_local.py
 """
+import os
 import re
 import shutil
 import subprocess
@@ -44,15 +45,18 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         # dbt parse needs a profile, but never connects: the example is enough.
         shutil.copy(ROOT / "profiles.yml.example", Path(folder) / "profiles.yml")
+        boards = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "charts").glob("*.yml"))]
+        env = {**os.environ, "DBT_PROFILES_DIR": folder, "DO_NOT_TRACK": "1"}
         commands = {
             "pytest": [sys.executable, "-m", "pytest", "-q"],
             "sqlfluff": [tool("sqlfluff"), "lint", "atlas/models", "atlas/tests"],
             "dbt parse": [tool("dbt"), "parse", "--project-dir", "atlas",
                           "--profiles-dir", folder, "--target-path", folder],
+            "dct validate": [tool("dct"), "validate", *boards],
         }
         for name, command in commands.items():
             print(f"\n=== {name} ===", flush=True)
-            results[name] = subprocess.run(command, cwd=ROOT).returncode == 0
+            results[name] = subprocess.run(command, cwd=ROOT, env=env).returncode == 0
 
     print("\n" + "\n".join(f"{'OK  ' if ok else 'FAIL'}  {name}" for name, ok in results.items()))
     return 0 if all(results.values()) else 1

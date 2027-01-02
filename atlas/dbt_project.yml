@@ -19,15 +19,28 @@ models:
     silver:
       micro:
         +schema: silver_micro
+        +tags: [micro]
       standard:
         +schema: silver_std
+        +tags: [standard]
     intermediate:
       micro:
         +schema: intermediate_micro
+        +tags: [micro]
       standard:
         +schema: intermediate_std
+        +tags: [standard]
     gold:
       micro:
         +schema: gold_micro
+        +tags: [micro]
       standard:
         +schema: gold_std
+        +tags: [standard, publication]
+    recette_micro:
+      +tags: [micro, recette]
+
+seeds:
+  atlas:
+    +schema: silver_std
+    +tags: [standard]

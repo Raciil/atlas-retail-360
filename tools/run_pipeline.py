@@ -1,6 +1,6 @@
 """Run the whole chain in one command, and stop at the first failure.
 
-    dbt run -> dbt snapshot -> dbt test -> publish
+    dbt seed -> dbt run -> dbt snapshot -> dbt test -> publish
 
 Usage, from the repo folder:
     python tools/run_pipeline.py                 publish only if every sale is valued
@@ -34,7 +34,7 @@ def dbt_command():
 def build_steps(dbt, args):
     common = ["--project-dir", str(ROOT / "atlas"), "--profiles-dir", str(ROOT)]
     run = [dbt, "run", *common] + (["--full-refresh"] if args.full_refresh else [])
-    steps = [("run", run), ("snapshot", [dbt, "snapshot", *common]),
+    steps = [("seed", [dbt, "seed", *common]), ("run", run), ("snapshot", [dbt, "snapshot", *common]),
              ("test", [dbt, "test", *common])]
     if not args.no_publish:
         publish = [sys.executable, str(ROOT / "tools" / "publish.py")]

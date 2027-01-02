@@ -1,0 +1,10 @@
+selectors:
+  - name: recette
+    description: Cas MICRO T01 à T16 et tout ce dont ils dépendent
+    definition: {method: tag, value: recette, parents: true}
+  - name: standard
+    description: Chaîne STANDARD complète, sans les cas MICRO
+    definition: {method: tag, value: standard}
+  - name: publication
+    description: Tables copiées dans certified, avec leurs dépendances
+    definition: {method: tag, value: publication, parents: true}

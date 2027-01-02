@@ -63,7 +63,7 @@ def prepare(execute, upload, reset=False):
     for number, query in enumerate(todo, start=1):
         print(f"SQL {number}/{len(todo)}", flush=True)
         execute(query)
-    print("Bronze is ready. Next: dbt run.")
+    print("Bronze is ready. Next: dbt seed, then dbt run.")
 
 
 def main():

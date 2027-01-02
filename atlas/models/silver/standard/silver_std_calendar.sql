@@ -9,4 +9,4 @@ select
     year_month,
     try_cast(day_of_week as int) as day_of_week,
     try_cast(is_weekend as boolean) as is_weekend
-from {{ source('bronze_std', 'calendar') }}
+from {{ ref('seed_calendar') }}
